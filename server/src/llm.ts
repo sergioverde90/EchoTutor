@@ -23,6 +23,12 @@ export interface LlmSettings {
   baseUrl: string;
   model: string;
   flavor: LlmFlavor;
+  /** Bearer token ("" / undefined = none). */
+  apiKey?: string;
+}
+
+function authHeaders(apiKey?: string): Record<string, string> {
+  return apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
 }
 
 /** Generous overall cap for one streamed answer (2–4 sentences expected). */
@@ -159,7 +165,7 @@ export async function* streamChatCompletion(
   try {
     res = await fetch(`${llm.baseUrl}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...authHeaders(llm.apiKey) },
       body: JSON.stringify(buildBody(llm, messages, sampling)),
       signal: combined,
     });
@@ -180,6 +186,13 @@ export async function* streamChatCompletion(
       detail = (await res.text()).slice(0, 300);
     } catch {
       /* ignore */
+    }
+    if (res.status === 401 || res.status === 403) {
+      throw new AppError(
+        `The LLM server rejected the credentials (HTTP ${res.status}) — ` +
+          'set the API key in Settings (or LLM_API_KEY in .env).',
+        false,
+      );
     }
     if (/conflicting thinking settings/i.test(detail)) {
       // Plan §6 rule 5: do not hack around this in code — tell the user.
@@ -245,11 +258,21 @@ export async function* streamChatCompletion(
 
 export async function testLlmConnection(
   baseUrl: string,
+  apiKey?: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const url = baseUrl.replace(/\/+$/, '');
   try {
-    const res = await fetch(`${url}/models`, { signal: AbortSignal.timeout(5_000) });
+    const res = await fetch(`${url}/models`, {
+      headers: authHeaders(apiKey),
+      signal: AbortSignal.timeout(5_000),
+    });
     if (!res.ok) {
+      if (res.status === 401 || res.status === 403) {
+        return {
+          ok: false,
+          error: `Server responded with HTTP ${res.status} — this endpoint requires an API key. Set it below and test again.`,
+        };
+      }
       return { ok: false, error: `Server responded with HTTP ${res.status}. Is ${url} the right base URL?` };
     }
     return { ok: true };

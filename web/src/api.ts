@@ -24,7 +24,9 @@ export function fetchSettings(): Promise<AppSettings> {
 }
 
 export function saveSettings(
-  patch: Partial<Pick<AppSettings, 'llmBaseUrl' | 'llmModel' | 'llmFlavor' | 'ttsVoice'>>,
+  patch: Partial<
+    Pick<AppSettings, 'llmBaseUrl' | 'llmModel' | 'llmFlavor' | 'llmApiKey' | 'ttsVoice'>
+  >,
 ): Promise<AppSettings> {
   return json('/api/settings', {
     method: 'PUT',
@@ -33,11 +35,14 @@ export function saveSettings(
   });
 }
 
-export function testLlm(baseUrl: string): Promise<{ ok: boolean; error?: string }> {
+export function testLlm(
+  baseUrl: string,
+  apiKey?: string,
+): Promise<{ ok: boolean; error?: string }> {
   return json('/api/settings/test-llm', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ baseUrl }),
+    body: JSON.stringify({ baseUrl, apiKey: apiKey ?? '' }),
   });
 }
 

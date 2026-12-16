@@ -19,6 +19,7 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
   const [baseUrl, setBaseUrl] = useState(settings.llmBaseUrl);
   const [model, setModel] = useState(settings.llmModel);
   const [flavor, setFlavor] = useState(settings.llmFlavor);
+  const [apiKey, setApiKey] = useState(settings.llmApiKey);
   const [voice, setVoice] = useState(settings.ttsVoice);
   const [testResult, setTestResult] = useState<{ ok: boolean; error?: string } | null>(null);
   const [testing, setTesting] = useState(false);
@@ -31,6 +32,7 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
     setBaseUrl(settings.llmBaseUrl);
     setModel(settings.llmModel);
     setFlavor(settings.llmFlavor);
+    setApiKey(settings.llmApiKey);
     setVoice(settings.ttsVoice);
     setTestResult(null);
     setSaved(false);
@@ -88,6 +90,17 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
             />
           </label>
           <label>
+            API key (optional)
+            <input
+              type="password"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="not needed for a plain local llama-server"
+              spellCheck={false}
+              autoComplete="off"
+            />
+          </label>
+          <label>
             Flavor
             <select value={flavor} onChange={(e) => setFlavor(e.target.value)}>
               <option value="llamacpp">llamacpp</option>
@@ -108,9 +121,19 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
             onClick={() => {
               setTesting(true);
               setTestResult(null);
-              void testLlm(baseUrl)
+              void testLlm(baseUrl, apiKey)
                 .then(setTestResult)
-                .catch((e) => setTestResult({ ok: false, error: String(e) }))
+                .catch((e) =>
+                  setTestResult({
+                    ok: false,
+                    error:
+                      e instanceof TypeError
+                        ? 'Cannot reach the english-chat backend — is it running? (npm run dev)'
+                        : e instanceof Error
+                          ? e.message
+                          : String(e),
+                  }),
+                )
                 .finally(() => setTesting(false));
             }}
           >
@@ -148,7 +171,13 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
           onClick={() => {
             setSaving(true);
             setSaved(false);
-            void saveSettings({ llmBaseUrl: baseUrl, llmModel: model, llmFlavor: flavor, ttsVoice: voice })
+            void saveSettings({
+              llmBaseUrl: baseUrl,
+              llmModel: model,
+              llmFlavor: flavor,
+              llmApiKey: apiKey,
+              ttsVoice: voice,
+            })
               .then((s) => {
                 onSaved(s);
                 setSaved(true);

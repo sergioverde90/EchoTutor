@@ -17,6 +17,7 @@ export interface AppSettings {
   llmBaseUrl: string;
   llmModel: string;
   llmFlavor: string;
+  llmApiKey: string;
   ttsVoice: string;
   /** Voices available on disk. */
   voices: string[];

@@ -23,6 +23,8 @@ export interface Config {
   llmBaseUrl: string;
   llmModel: string;
   llmFlavor: LlmFlavor;
+  /** Bearer token for the LLM endpoint ("" = none). Editable at runtime. */
+  llmApiKey: string;
   llmSampling: LlmSampling;
   whisperServerBin: string;
   /** Absolute path to the ggml model file. */
@@ -64,6 +66,7 @@ export function loadConfig(): Config {
     llmBaseUrl: envStr('LLM_BASE_URL', 'http://127.0.0.1:8080/v1').replace(/\/+$/, ''),
     llmModel: envStr('LLM_MODEL', 'qwen4-35b-a3b'),
     llmFlavor: flavor,
+    llmApiKey: envStr('LLM_API_KEY', ''),
     // Qwen4 official non-thinking-mode samplers (plan §6). Thinking-mode
     // samplers with thinking off cause rambling/repetitive output.
     llmSampling: {

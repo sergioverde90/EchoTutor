@@ -48,10 +48,15 @@ Defaults live in `.env` (copy of `.env.example`), but the **LLM host is
 runtime-configurable**: open the ⚙️ settings drawer in the app, enter the base
 URL (e.g. `http://127.0.0.1:8080/v1` or a LAN machine like
 `http://192.168.1.50:8080/v1`), the model name, and press **Test connection**.
-Changes persist server-side (`server/data/settings.json`) and apply to new
-turns immediately. All LLM traffic goes server→LLM, so a LAN-hosted LLM works
-without any CORS setup — a remote llama.cpp server just needs
-`--host 0.0.0.0`.
+Changes persist server-side (`server/data/settings.json`, gitignored) and
+apply to new turns immediately. All LLM traffic goes server→LLM, so a
+LAN-hosted LLM works without any CORS setup — a remote llama.cpp server just
+needs `--host 0.0.0.0`.
+
+If your endpoint requires authentication (e.g. a LiteLLM proxy returning
+HTTP 401), put the bearer token in the **API key** field of the drawer (or
+`LLM_API_KEY` in `.env`). It is sent as `Authorization: Bearer <key>` and is
+stored only in the local, gitignored `settings.json`.
 
 ### Qwen4 / thinking mode
 

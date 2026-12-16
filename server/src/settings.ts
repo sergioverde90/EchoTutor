@@ -8,6 +8,7 @@ export interface RuntimeSettings {
   llmBaseUrl?: string;
   llmModel?: string;
   llmFlavor?: LlmFlavor;
+  llmApiKey?: string;
   ttsVoice?: string;
 }
 
@@ -15,6 +16,7 @@ export interface EffectiveSettings {
   llmBaseUrl: string;
   llmModel: string;
   llmFlavor: LlmFlavor;
+  llmApiKey: string;
   ttsVoice: string;
   /** Voices available on disk (models/tts/*.onnx). */
   voices: string[];
@@ -64,6 +66,11 @@ export function normalizeSettingsPatch(body: unknown): RuntimeSettings {
     }
     patch.llmModel = b.llmModel.trim();
   }
+  if (b.llmApiKey !== undefined) {
+    if (typeof b.llmApiKey !== 'string') throw new AppError('llmApiKey must be a string.');
+    // Empty string is valid: clears the key.
+    patch.llmApiKey = b.llmApiKey.trim();
+  }
   if (b.llmFlavor !== undefined) {
     if (typeof b.llmFlavor !== 'string' || !FLAVORS.includes(b.llmFlavor as LlmFlavor)) {
       throw new AppError(`llmFlavor must be one of: ${FLAVORS.join(', ')}`);
@@ -97,6 +104,7 @@ export function resolveSettings(config: Config): EffectiveSettings {
     llmBaseUrl: (rt.llmBaseUrl ?? config.llmBaseUrl).replace(/\/+$/, ''),
     llmModel: rt.llmModel ?? config.llmModel,
     llmFlavor: rt.llmFlavor ?? config.llmFlavor,
+    llmApiKey: rt.llmApiKey ?? config.llmApiKey,
     ttsVoice: rt.ttsVoice ?? config.ttsVoice,
     voices: listTtsVoices(config),
   };

@@ -70,7 +70,7 @@ app.get('/api/health', async (_req, res) => {
   const settings = resolveSettings(config);
   const [whisper, llm] = await Promise.all([
     whisperStatus(config),
-    testLlmConnection(settings.llmBaseUrl),
+    testLlmConnection(settings.llmBaseUrl, settings.llmApiKey),
   ]);
   const tts =
     existsSync(config.piperBin) && existsSync(voicePathFor(config, settings.ttsVoice));
@@ -107,13 +107,18 @@ app.put('/api/settings', (req, res) => {
 });
 
 app.post('/api/settings/test-llm', async (req, res) => {
-  const body = (req.body ?? {}) as { baseUrl?: unknown };
+  const body = (req.body ?? {}) as { baseUrl?: unknown; apiKey?: unknown };
   const current = resolveSettings(config);
   const baseUrl =
     typeof body.baseUrl === 'string' && body.baseUrl.trim() !== ''
       ? body.baseUrl.trim()
       : current.llmBaseUrl;
-  res.json(await testLlmConnection(baseUrl));
+  // Use the key from the request (drawer input); fall back to the stored one.
+  const apiKey =
+    typeof body.apiKey === 'string' && body.apiKey.trim() !== ''
+      ? body.apiKey.trim()
+      : current.llmApiKey;
+  res.json(await testLlmConnection(baseUrl, apiKey));
 });
 
 // ── Sessions ─────────────────────────────────────────────────────────────
@@ -223,7 +228,12 @@ app.post('/api/sessions/:id/message', (req, res) => {
       const settings = resolveSettings(config);
       let fullText = '';
       for await (const token of streamChatCompletion(
-        { baseUrl: settings.llmBaseUrl, model: settings.llmModel, flavor: settings.llmFlavor },
+        {
+          baseUrl: settings.llmBaseUrl,
+          model: settings.llmModel,
+          flavor: settings.llmFlavor,
+          apiKey: settings.llmApiKey,
+        },
         historyFor(session),
         config.llmSampling,
         abort.signal,
@@ -424,7 +434,12 @@ async function runTurn(
 
   try {
     for await (const token of streamChatCompletion(
-      { baseUrl: settings.llmBaseUrl, model: settings.llmModel, flavor: settings.llmFlavor },
+      {
+        baseUrl: settings.llmBaseUrl,
+        model: settings.llmModel,
+        flavor: settings.llmFlavor,
+        apiKey: settings.llmApiKey,
+      },
       historyFor(session),
       config.llmSampling,
       signal,
