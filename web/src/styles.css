@@ -69,6 +69,16 @@ h3 {
   color: var(--muted);
 }
 
+.global-settings {
+  position: fixed;
+  top: 0.9rem;
+  right: 1.1rem;
+  z-index: 30;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 1.15rem;
+}
+
 .fatal {
   color: var(--danger);
   background: var(--danger-soft);

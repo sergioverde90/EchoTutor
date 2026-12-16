@@ -27,6 +27,9 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
   const [saved, setSaved] = useState(false);
   const [health, setHealth] = useState<Health | null>(null);
 
+  // Prefill fields each time the drawer OPENS. Deliberately not keyed on
+  // `settings`: after a save, App updates `settings`, and re-running this
+  // effect would wipe the "✓ Saved" confirmation immediately.
   useEffect(() => {
     if (!open) return;
     setBaseUrl(settings.llmBaseUrl);
@@ -39,7 +42,8 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
     void fetchHealth()
       .then(setHealth)
       .catch(() => setHealth(null));
-  }, [open, settings]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   if (!open) return null;
 

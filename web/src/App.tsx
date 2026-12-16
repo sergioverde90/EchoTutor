@@ -31,6 +31,17 @@ export default function App() {
 
   return (
     <div className="app">
+      {view.name !== 'chat' && settings && (
+        <button
+          type="button"
+          className="icon-button global-settings"
+          onClick={() => setSettingsOpen(true)}
+          title="Settings"
+          aria-label="Settings"
+        >
+          ⚙️
+        </button>
+      )}
       {view.name === 'home' &&
         (topicsError ? (
           <div className="fatal">
