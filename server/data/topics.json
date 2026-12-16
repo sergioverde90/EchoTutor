@@ -1,0 +1,162 @@
+[
+  {
+    "id": "free-talk",
+    "title": "Free talk",
+    "category": "Free talk",
+    "level": "any",
+    "emoji": "💬",
+    "openingLine": "Hi! There's no set topic today — what would you like to talk about?",
+    "guidance": "Open conversation on anything the learner wants. Follow their interests, react naturally, and keep the conversation flowing with one question at a time.",
+    "vocabulary": ["by the way", "anyway", "what about you", "to be honest", "as for me", "it depends"]
+  },
+  {
+    "id": "weekend-plans",
+    "title": "Weekend plans",
+    "category": "Everyday small talk",
+    "level": "A2",
+    "emoji": "🗓️",
+    "openingLine": "So, do you have any fun plans for the weekend?",
+    "guidance": "Ask about their typical weekend, react naturally, and follow up with one question at a time. Keep questions open-ended.",
+    "vocabulary": ["hang out", "catch up on sleep", "run errands", "day trip", "make the most of", "weekend getaway"]
+  },
+  {
+    "id": "morning-routines",
+    "title": "Morning routines",
+    "category": "Everyday small talk",
+    "level": "A2",
+    "emoji": "☕",
+    "openingLine": "Good morning! Walk me through your morning — what's the first thing you do after you wake up?",
+    "guidance": "Ask about daily habits and preferences. Show interest in the small details and relate back to what they said.",
+    "vocabulary": ["wake up early", "get ready", "a quick breakfast", "commute", "wind down", "right on time"]
+  },
+  {
+    "id": "free-time-hobbies",
+    "title": "Free time & hobbies",
+    "category": "Everyday small talk",
+    "level": "B1",
+    "emoji": "🎨",
+    "openingLine": "What do you usually do in your free time? Any hobbies you're really into lately?",
+    "guidance": "Ask what they enjoy about their hobbies, how often they do them, and whether they'd like to try something new.",
+    "vocabulary": ["spend time on", "be into", "brush up on", "take up", "unwind", "creative outlet"]
+  },
+  {
+    "id": "dream-destinations",
+    "title": "Dream destinations",
+    "category": "Travel & food",
+    "level": "A2",
+    "emoji": "✈️",
+    "openingLine": "If you could fly anywhere in the world tomorrow, where would you go and why?",
+    "guidance": "Ask about the place, the food, and what they would do there. Share small reactions to keep it a conversation.",
+    "vocabulary": ["dream destination", "sightseeing", "try local food", "road trip", "book a flight", "off the beaten path"]
+  },
+  {
+    "id": "cooking-and-recipes",
+    "title": "Cooking & recipes",
+    "category": "Travel & food",
+    "level": "B1",
+    "emoji": "🍳",
+    "openingLine": "Do you like cooking? Tell me about a dish you can make really well.",
+    "guidance": "Ask about favorite dishes, cooking habits, and food from their culture. Follow up on how and why.",
+    "vocabulary": ["recipe", "ingredient", "chop", "simmer", "home-cooked", "treat yourself"]
+  },
+  {
+    "id": "eating-out",
+    "title": "Eating out",
+    "category": "Travel & food",
+    "level": "B1",
+    "emoji": "🍜",
+    "openingLine": "What's your favorite restaurant or cuisine? Do you prefer cooking at home or eating out?",
+    "guidance": "Ask about favorite meals, restaurants, and food experiences. One question at a time.",
+    "vocabulary": ["grab a bite", "street food", "foodie", "split the bill", "try a new place", "go-to order"]
+  },
+  {
+    "id": "work-life",
+    "title": "Work life",
+    "category": "Work & study",
+    "level": "B1",
+    "emoji": "💼",
+    "openingLine": "Tell me a bit about your work or studies — what does a typical day look like?",
+    "guidance": "Ask about daily tasks, what they like and dislike, and their goals. Be a good listener and ask follow-up questions.",
+    "vocabulary": ["workload", "deadline", "meetings", "work-life balance", "day to day", "climb the ladder"]
+  },
+  {
+    "id": "study-habits",
+    "title": "Study habits",
+    "category": "Work & study",
+    "level": "B1",
+    "emoji": "📚",
+    "openingLine": "How do you like to learn new things? Do you have any study tricks that work for you?",
+    "guidance": "Ask about learning methods, past studies, and goals. Encourage them with specifics.",
+    "vocabulary": ["cram", "stay on top of", "brush up on", "hands-on", "study group", "learn by doing"]
+  },
+  {
+    "id": "career-dreams",
+    "title": "Career dreams",
+    "category": "Work & study",
+    "level": "B2",
+    "emoji": "🚀",
+    "openingLine": "Where do you see yourself in five years? What would make a job truly satisfying for you?",
+    "guidance": "Explore ambitions, values, and what success means to them. Ask why, not just what.",
+    "vocabulary": ["climb the career ladder", "side hustle", "make a change", "long-term goal", "fulfilling", "step out of your comfort zone"]
+  },
+  {
+    "id": "social-media",
+    "title": "Social media",
+    "category": "Life & opinions",
+    "level": "B1",
+    "emoji": "📱",
+    "openingLine": "How much do you use social media? Do you think it brings people closer together or pushes them apart?",
+    "guidance": "Ask for opinions with reasons. Present both sides gently and ask which one they agree with.",
+    "vocabulary": ["doomscroll", "keep up with", "take a break from", "influence", "privacy concerns", "form an opinion"]
+  },
+  {
+    "id": "health-and-fitness",
+    "title": "Health & fitness",
+    "category": "Life & opinions",
+    "level": "B1",
+    "emoji": "🏃",
+    "openingLine": "What does a healthy lifestyle mean to you? Do you play any sports or do any exercise?",
+    "guidance": "Ask about habits, goals, and motivations. Be supportive and never judgmental.",
+    "vocabulary": ["work out", "stay in shape", "warm up", "cool down", "build a habit", "well-being"]
+  },
+  {
+    "id": "technology-in-daily-life",
+    "title": "Technology in daily life",
+    "category": "Life & opinions",
+    "level": "B2",
+    "emoji": "💻",
+    "openingLine": "What's one piece of technology you couldn't live without — and one you'd happily delete forever?",
+    "guidance": "Ask about pros and cons in daily life. Push for examples and opinions.",
+    "vocabulary": ["cutting-edge", "user-friendly", "glued to my screen", "game-changer", "digital detox", "keep up with the times"]
+  },
+  {
+    "id": "lottery-windfall",
+    "title": "The lottery windfall",
+    "category": "Hypotheticals",
+    "level": "A2",
+    "emoji": "💰",
+    "openingLine": "Imagine you win the lottery tomorrow — what's the first thing you would do?",
+    "guidance": "Play along with the imagination. Ask about money, family, and big changes. Keep it light.",
+    "vocabulary": ["jackpot", "splurge", "retire early", "treat the family", "invest", "quit my job"]
+  },
+  {
+    "id": "time-travel",
+    "title": "Time travel",
+    "category": "Hypotheticals",
+    "level": "B1",
+    "emoji": "⏳",
+    "openingLine": "If you could travel to any point in the past or the future, when and where would you go?",
+    "guidance": "Explore the why behind their choice. Ask what they would do, see, or change.",
+    "vocabulary": ["witness", "turning point", "era", "butterfly effect", "if I had known", "no regrets"]
+  },
+  {
+    "id": "one-big-change",
+    "title": "One big change",
+    "category": "Hypotheticals",
+    "level": "B2",
+    "emoji": "🌍",
+    "openingLine": "If you could change one thing about the world — or about your own life — what would it be?",
+    "guidance": "Take their opinion seriously and ask follow-up questions about how and why. Offer a gentle counterpoint if appropriate.",
+    "vocabulary": ["make a difference", "root cause", "ripple effect", "step up", "speak up about", "the way things are"]
+  }
+]

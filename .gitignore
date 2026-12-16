@@ -1,0 +1,9 @@
+node_modules/
+dist/
+models/
+.env
+server/data/settings.json
+.run/
+logs/
+*.log
+.DS_Store

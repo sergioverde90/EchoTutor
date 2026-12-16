@@ -1,0 +1,14 @@
+{
+  "name": "english-chat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first English speaking-practice webapp (whisper.cpp + local LLM + Piper)",
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "dev": "bash scripts/dev.sh",
+    "start": "bash scripts/start.sh",
+    "stop": "bash scripts/stop.sh",
+    "typecheck": "npm --prefix server run typecheck && npm --prefix web run typecheck"
+  }
+}

@@ -1,0 +1,261 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createSession, streamOpening, streamTurn } from '../api';
+import { player } from '../audio/player';
+import type { ChatMessage, CefrLevel, PersonaId, Topic } from '../types';
+import { MicButton } from './MicButton';
+import { VocabularyPanel } from './VocabularyPanel';
+
+const PERSONA_LABELS: Record<PersonaId, string> = {
+  companion: 'Companion',
+  gentle: 'Gentle tutor',
+  strict: 'Strict tutor',
+};
+
+interface Props {
+  topic: Topic;
+  persona: PersonaId;
+  cefr: CefrLevel;
+  onExit: () => void;
+  onOpenSettings: () => void;
+}
+
+export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props) {
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [turnError, setTurnError] = useState<{ message: string; retryable: boolean } | null>(
+    null,
+  );
+  const [speaking, setSpeaking] = useState(false);
+  const [vocabOpen, setVocabOpen] = useState(false);
+  const [fatal, setFatal] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Speaking indicator follows the player state.
+  useEffect(() => {
+    player.onChange = () => setSpeaking(player.isSpeaking);
+    return () => {
+      player.onChange = null;
+    };
+  }, []);
+
+  // Create the session and stream the spoken opening line.
+  useEffect(() => {
+    let cancelled = false;
+    const ac = new AbortController();
+
+    void (async () => {
+      try {
+        const created = await createSession(topic.id, persona, cefr);
+        if (cancelled) return;
+        setSessionId(created.sessionId);
+        setMessages([{ role: 'assistant', text: created.openingLine, streaming: true }]);
+
+        const finishOpening = (): void => {
+          if (cancelled) return;
+          setMessages((ms) =>
+            ms.map((m, i) => (i === 0 ? { ...m, streaming: false } : m)),
+          );
+        };
+
+        await streamOpening(
+          created.sessionId,
+          {
+            onToken: () => {
+              /* opening text already known from createSession */
+            },
+            onAudio: (_seq, b64) => {
+              if (!cancelled) player.enqueueWavBase64(b64);
+            },
+            onDone: () => finishOpening(),
+            onError: (message) => {
+              finishOpening();
+              if (!cancelled) setTurnError({ message, retryable: false });
+            },
+          },
+          ac.signal,
+        );
+        finishOpening();
+      } catch (e) {
+        if (!cancelled && !ac.signal.aborted) {
+          setFatal(
+            `Could not start the session: ${e instanceof Error ? e.message : String(e)}. Is the backend running?`,
+          );
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      ac.abort();
+      player.cancel();
+    };
+  }, [topic.id, persona, cefr]);
+
+  // Keep the newest message in view.
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, speaking, turnError]);
+
+  /** Barge-in: cancel playback and abort any in-flight turn. */
+  const handleBargeIn = useCallback((): void => {
+    player.cancel();
+    abortRef.current?.abort();
+    abortRef.current = null;
+  }, []);
+
+  const handleMicAudio = useCallback(
+    async (wav: Blob): Promise<void> => {
+      if (!sessionId) return;
+      setTurnError(null);
+
+      const ac = new AbortController();
+      abortRef.current = ac;
+      setBusy(true);
+
+      let assistantAdded = false;
+      const addAssistant = (text: string): void => {
+        assistantAdded = true;
+        setMessages((ms) => [...ms, { role: 'assistant', text, streaming: true }]);
+      };
+      const appendToken = (tok: string): void => {
+        if (!assistantAdded) {
+          addAssistant(tok);
+          return;
+        }
+        setMessages((ms) => {
+          const next = [...ms];
+          const last = next[next.length - 1];
+          if (last && last.role === 'assistant' && last.streaming) {
+            next[next.length - 1] = { ...last, text: last.text + tok };
+          }
+          return next;
+        });
+      };
+      const finalizeAssistant = (): void => {
+        setMessages((ms) => {
+          const next = [...ms];
+          const last = next[next.length - 1];
+          if (last && last.role === 'assistant' && last.streaming) {
+            next[next.length - 1] = { ...last, streaming: false };
+          }
+          return next;
+        });
+      };
+
+      try {
+        await streamTurn(
+          sessionId,
+          wav,
+          {
+            onTranscript: (text) => {
+              setMessages((ms) => [...ms, { role: 'user', text }]);
+            },
+            onToken: appendToken,
+            onAudio: (_seq, b64) => player.enqueueWavBase64(b64),
+            onDone: (_full, warning) => {
+              finalizeAssistant();
+              if (warning) setTurnError({ message: warning, retryable: false });
+            },
+            onError: (message, retryable) => {
+              if (!assistantAdded) {
+                // e.g. empty transcript / STT failure — no bubbles to fix up
+              } else {
+                finalizeAssistant();
+              }
+              setTurnError({ message, retryable });
+            },
+          },
+          ac.signal,
+        );
+      } catch (e) {
+        if (!ac.signal.aborted) {
+          setTurnError({
+            message: e instanceof Error ? e.message : String(e),
+            retryable: true,
+          });
+        }
+        setMessages((ms) => ms.map((m) => ({ ...m, streaming: false })));
+      } finally {
+        setBusy(false);
+        if (abortRef.current === ac) abortRef.current = null;
+      }
+    },
+    [sessionId],
+  );
+
+  const exit = useCallback((): void => {
+    handleBargeIn();
+    onExit();
+  }, [handleBargeIn, onExit]);
+
+  return (
+    <div className="chat">
+      <header className="chat-header">
+        <button type="button" className="icon-button" onClick={exit} title="Change topic">
+          ←
+        </button>
+        <div className="chat-topic">
+          <span className="topic-emoji">{topic.emoji}</span>
+          <div>
+            <strong>{topic.title}</strong>
+            <small>
+              {topic.category} · {PERSONA_LABELS[persona]} · {cefr}
+            </small>
+          </div>
+        </div>
+        <button
+          type="button"
+          className={`icon-button${vocabOpen ? ' active' : ''}`}
+          onClick={() => setVocabOpen((v) => !v)}
+          title="Vocabulary panel"
+        >
+          📖
+        </button>
+        <button type="button" className="icon-button" onClick={onOpenSettings} title="Settings">
+          ⚙️
+        </button>
+      </header>
+
+      <div className="chat-body">
+        <div className="messages" ref={listRef}>
+          {fatal ? (
+            <div className="fatal">{fatal}</div>
+          ) : (
+            messages.map((m, i) => (
+              <div key={i} className={`message ${m.role}`}>
+                <div className="bubble">
+                  {m.text}
+                  {m.streaming && !m.text && <span className="typing">…</span>}
+                </div>
+              </div>
+            ))
+          )}
+          {turnError && (
+            <div className={`turn-error${turnError.retryable ? '' : ' soft'}`}>
+              {turnError.message}
+              {turnError.retryable && <em> — try again when ready</em>}
+            </div>
+          )}
+        </div>
+        <VocabularyPanel
+          topic={topic}
+          open={vocabOpen}
+          onToggle={() => setVocabOpen((v) => !v)}
+        />
+      </div>
+
+      <footer className="chat-footer">
+        {speaking && <div className="speaking-indicator">🔊 Speaking…</div>}
+        {busy && !speaking && <div className="thinking-indicator">Thinking…</div>}
+        <MicButton
+          onAudio={(wav) => void handleMicAudio(wav)}
+          onBeforeRecord={handleBargeIn}
+          disabled={fatal !== null || sessionId === null}
+        />
+      </footer>
+    </div>
+  );
+}

@@ -1,0 +1,107 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import type { Config, LlmFlavor } from './config.ts';
+import { AppError } from './errors.ts';
+
+/** Runtime-editable settings (server/data/settings.json). Win over .env. */
+export interface RuntimeSettings {
+  llmBaseUrl?: string;
+  llmModel?: string;
+  llmFlavor?: LlmFlavor;
+  ttsVoice?: string;
+}
+
+export interface EffectiveSettings {
+  llmBaseUrl: string;
+  llmModel: string;
+  llmFlavor: LlmFlavor;
+  ttsVoice: string;
+  /** Voices available on disk (models/tts/*.onnx). */
+  voices: string[];
+}
+
+const FLAVORS: LlmFlavor[] = ['llamacpp', 'ollama', 'vllm', 'sglang'];
+
+export function loadRuntimeSettings(config: Config): RuntimeSettings {
+  try {
+    const raw = readFileSync(config.settingsFile, 'utf8');
+    const parsed = JSON.parse(raw) as RuntimeSettings;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveRuntimeSettings(
+  config: Config,
+  patch: RuntimeSettings,
+): RuntimeSettings {
+  const merged = { ...loadRuntimeSettings(config), ...patch };
+  mkdirSync(dirname(config.settingsFile), { recursive: true });
+  writeFileSync(config.settingsFile, JSON.stringify(merged, null, 2) + '\n', 'utf8');
+  return merged;
+}
+
+/** Validate + normalize a PUT /api/settings body. */
+export function normalizeSettingsPatch(body: unknown): RuntimeSettings {
+  if (!body || typeof body !== 'object') {
+    throw new AppError('Request body must be a JSON object.');
+  }
+  const b = body as Record<string, unknown>;
+  const patch: RuntimeSettings = {};
+
+  if (b.llmBaseUrl !== undefined) {
+    if (typeof b.llmBaseUrl !== 'string') throw new AppError('llmBaseUrl must be a string.');
+    const url = b.llmBaseUrl.trim().replace(/\/+$/, '');
+    if (!/^https?:\/\/.+/i.test(url)) {
+      throw new AppError('llmBaseUrl must be an http(s) URL, e.g. http://127.0.0.1:8080/v1');
+    }
+    patch.llmBaseUrl = url;
+  }
+  if (b.llmModel !== undefined) {
+    if (typeof b.llmModel !== 'string' || !b.llmModel.trim()) {
+      throw new AppError('llmModel must be a non-empty string.');
+    }
+    patch.llmModel = b.llmModel.trim();
+  }
+  if (b.llmFlavor !== undefined) {
+    if (typeof b.llmFlavor !== 'string' || !FLAVORS.includes(b.llmFlavor as LlmFlavor)) {
+      throw new AppError(`llmFlavor must be one of: ${FLAVORS.join(', ')}`);
+    }
+    patch.llmFlavor = b.llmFlavor as LlmFlavor;
+  }
+  if (b.ttsVoice !== undefined) {
+    if (typeof b.ttsVoice !== 'string' || !b.ttsVoice.trim()) {
+      throw new AppError('ttsVoice must be a non-empty string.');
+    }
+    patch.ttsVoice = b.ttsVoice.trim();
+  }
+  return patch;
+}
+
+/** Voices shipped in the TTS voice directory. */
+export function listTtsVoices(config: Config): string[] {
+  try {
+    return readdirSync(config.ttsVoiceDir)
+      .filter((f) => f.endsWith('.onnx'))
+      .map((f) => f.slice(0, -'.onnx'.length))
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+export function resolveSettings(config: Config): EffectiveSettings {
+  const rt = loadRuntimeSettings(config);
+  return {
+    llmBaseUrl: (rt.llmBaseUrl ?? config.llmBaseUrl).replace(/\/+$/, ''),
+    llmModel: rt.llmModel ?? config.llmModel,
+    llmFlavor: rt.llmFlavor ?? config.llmFlavor,
+    ttsVoice: rt.ttsVoice ?? config.ttsVoice,
+    voices: listTtsVoices(config),
+  };
+}
+
+export function voicePathFor(config: Config, voice: string): string {
+  return join(config.ttsVoiceDir, `${voice}.onnx`);
+}
