@@ -11,6 +11,13 @@ export interface ChatMessage {
   content: string;
 }
 
+export interface CoachSummary {
+  text: string;
+  createdAt: number;
+  /** How many user utterances the summary was based on. */
+  utteranceCount: number;
+}
+
 export interface Session {
   id: string;
   topicId: string;
@@ -20,11 +27,17 @@ export interface Session {
   systemPrompt: string;
   /** User/assistant turns only (the system prompt is stored separately). */
   messages: ChatMessage[];
+  /** Every user transcript, in order (the messages list is trimmed). */
+  userUtterances: string[];
+  /** Coach summaries produced by "Wrap up" (in-memory, like messages). */
+  summaries: CoachSummary[];
   createdAt: number;
 }
 
 /** Keep only the last N conversation messages when sending to the LLM. */
 const HISTORY_LIMIT = 20;
+/** Cap for the full transcript list used by coach summaries (utterances are short). */
+const UTTERANCE_LIMIT = 300;
 /** Drop sessions untouched for longer than this (in-memory only, v1). */
 const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
 
@@ -47,6 +60,8 @@ export function createSession(topic: Topic, persona: PersonaId, cefr: CefrLevel)
     cefr,
     systemPrompt: composeSystemPrompt(topic, persona, cefr),
     messages: [],
+    userUtterances: [],
+    summaries: [],
     createdAt: Date.now(),
   };
   store.set(session.id, session);
@@ -63,6 +78,32 @@ export function appendMessages(id: string, msgs: ChatMessage[]): void {
   const s = store.get(id);
   if (!s) return;
   s.messages.push(...msgs);
+  if (s.messages.length > HISTORY_LIMIT * 2) {
+    s.messages = s.messages.slice(-HISTORY_LIMIT * 2);
+  }
+}
+
+/** Remember one user transcript for coach summaries (never trims the list). */
+export function recordUserUtterance(id: string, transcript: string): void {
+  const s = store.get(id);
+  if (!s) return;
+  s.userUtterances.push(transcript);
+  if (s.userUtterances.length > UTTERANCE_LIMIT) {
+    s.userUtterances = s.userUtterances.slice(-UTTERANCE_LIMIT);
+  }
+}
+
+/** Store a coach summary and inject it into the LLM history so the persona can follow up on it. */
+export function addSummary(id: string, text: string, utteranceCount: number): void {
+  const s = store.get(id);
+  if (!s) return;
+  s.summaries.push({ text, createdAt: Date.now(), utteranceCount });
+  // Marked as meta-feedback so the character can reference it without
+  // mistaking it for roleplay dialogue it should repeat verbatim.
+  s.messages.push({
+    role: 'assistant',
+    content: `[Coach summary — meta-feedback for the learner, not part of the roleplay]:\n${text}`,
+  });
   if (s.messages.length > HISTORY_LIMIT * 2) {
     s.messages = s.messages.slice(-HISTORY_LIMIT * 2);
   }

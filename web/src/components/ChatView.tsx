@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createSession, exportSession, streamOpening, streamTurn } from '../api';
+import { createSession, exportSession, streamOpening, streamSummary, streamTurn } from '../api';
 import { player } from '../audio/player';
 import type { ChatMessage, CefrLevel, PersonaId, Topic } from '../types';
 import { MicButton } from './MicButton';
@@ -31,6 +31,7 @@ export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props
   const [fatal, setFatal] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportNote, setExportNote] = useState<{ text: string; ok: boolean } | null>(null);
+  const [summarizing, setSummarizing] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -193,6 +194,66 @@ export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props
     onExit();
   }, [handleBargeIn, onExit]);
 
+  /**
+   * "Wrap up": stream a coach summary of what the learner said into a
+   * dedicated coach card. Text-only; the conversation continues afterwards.
+   * Shares abortRef, so barge-in (recording again) cancels it like a turn.
+   */
+  const handleWrapUp = useCallback((): void => {
+    if (!sessionId || summarizing) return;
+    handleBargeIn();
+    setTurnError(null);
+
+    const ac = new AbortController();
+    abortRef.current = ac;
+    setSummarizing(true);
+    setMessages((ms) => [...ms, { role: 'coach', text: '', streaming: true }]);
+
+    const updateCoach = (fn: (m: ChatMessage) => ChatMessage): void => {
+      setMessages((ms) => {
+        const next = [...ms];
+        const last = next[next.length - 1];
+        if (last && last.role === 'coach') next[next.length - 1] = fn(last);
+        return next;
+      });
+    };
+    const dropEmptyCoach = (): void => {
+      setMessages((ms) => {
+        const last = ms[ms.length - 1];
+        if (last && last.role === 'coach' && !last.text) return ms.slice(0, -1);
+        return ms;
+      });
+    };
+
+    void streamSummary(
+      sessionId,
+      {
+        onToken: (tok) => updateCoach((m) => ({ ...m, text: m.text + tok })),
+        onAudio: () => {
+          /* summaries are text-only */
+        },
+        onDone: () => updateCoach((m) => ({ ...m, streaming: false })),
+        onError: (message, retryable) => {
+          dropEmptyCoach();
+          updateCoach((m) => ({ ...m, streaming: false }));
+          setTurnError({ message, retryable });
+        },
+      },
+      ac.signal,
+    ).catch((e) => {
+      if (!ac.signal.aborted) {
+        dropEmptyCoach();
+        setTurnError({
+          message: e instanceof Error ? e.message : String(e),
+          retryable: true,
+        });
+      }
+    }).finally(() => {
+      setSummarizing(false);
+      if (abortRef.current === ac) abortRef.current = null;
+    });
+  }, [sessionId, summarizing, handleBargeIn]);
+
   /** Export this conversation for offline eng-tutor analysis. */
   const handleExport = useCallback((): void => {
     if (!sessionId || exporting) return;
@@ -235,6 +296,15 @@ export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props
         <button
           type="button"
           className="icon-button"
+          onClick={handleWrapUp}
+          disabled={summarizing || busy || sessionId === null}
+          title="Wrap up — summarize what to improve"
+        >
+          {summarizing ? '…' : '📋'}
+        </button>
+        <button
+          type="button"
+          className="icon-button"
           onClick={handleExport}
           disabled={exporting || sessionId === null}
           title="Export this conversation for eng-tutor analysis"
@@ -262,6 +332,7 @@ export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props
             messages.map((m, i) => (
               <div key={i} className={`message ${m.role}`}>
                 <div className="bubble">
+                  {m.role === 'coach' && <div className="coach-label">📋 Coach summary</div>}
                   {m.text}
                   {m.streaming && !m.text && <span className="typing">…</span>}
                 </div>

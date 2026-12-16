@@ -7,13 +7,16 @@ import { loadConfig, PROJECT_ROOT } from './config.ts';
 import { AppError, errMessage, errRetryable } from './errors.ts';
 import { getTopic, loadTopics } from './topics.ts';
 import {
+  addSummary,
   appendMessages,
   createSession,
   getSession,
   historyFor,
+  recordUserUtterance,
   type Session,
 } from './sessions.ts';
 import { CEFR_LEVELS, PERSONA_IDS, type CefrLevel, type PersonaId } from './prompts.ts';
+import { buildCoachMessages, MIN_UTTERANCES_FOR_SUMMARY } from './coach.ts';
 import {
   normalizeSettingsPatch,
   resolveSettings,
@@ -406,6 +409,7 @@ async function runTurn(
   }
   sseSend(res, 'transcript', { text: transcript });
   appendMessages(session.id, [{ role: 'user', content: transcript }]);
+  recordUserUtterance(session.id, transcript);
 
   // 4) LLM + pipelined TTS
   let ttsWarning: string | null = null;
@@ -512,6 +516,68 @@ app.post('/api/sessions/:id/export', async (req, res) => {
   } catch (e) {
     res.status(400).json({ error: errMessage(e) });
   }
+});
+
+/**
+ * "Wrap up": coach summary of everything the learner said (SSE:
+ * token → done). Text-only — no TTS. The conversation continues afterwards.
+ */
+app.post('/api/sessions/:id/summary', (req, res) => {
+  const session = getSession(req.params.id);
+  if (!session) {
+    res.status(404).json({ error: 'Session not found.' });
+    return;
+  }
+  if (session.userUtterances.length < MIN_UTTERANCES_FOR_SUMMARY) {
+    res.status(400).json({
+      error:
+        'Not enough to summarize yet — say at least a couple of sentences first, then hit Wrap up.',
+    });
+    return;
+  }
+
+  sseSetup(res);
+  const abort = new AbortController();
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      abort.abort();
+      req.destroy();
+    }
+  });
+
+  void (async () => {
+    const settings = resolveSettings(config);
+    let fullText = '';
+    try {
+      for await (const token of streamChatCompletion(
+        {
+          baseUrl: settings.llmBaseUrl,
+          model: settings.llmModel,
+          flavor: settings.llmFlavor,
+          apiKey: settings.llmApiKey,
+        },
+        buildCoachMessages(session),
+        config.llmSampling,
+        abort.signal,
+      )) {
+        if (abort.signal.aborted) break;
+        fullText += token;
+        sseSend(res, 'token', { text: token });
+      }
+      if (abort.signal.aborted || res.writableEnded) return;
+      const text = fullText.trim();
+      if (text) {
+        addSummary(session.id, text, session.userUtterances.length);
+      }
+      sseSend(res, 'done', { fullText: text });
+    } catch (e) {
+      if (!abort.signal.aborted && !res.writableEnded) {
+        sseSend(res, 'error', { message: errMessage(e), retryable: errRetryable(e) });
+      }
+    } finally {
+      res.end();
+    }
+  })();
 });
 
 // ── Unknown API routes, static serving, errors ───────────────────────────

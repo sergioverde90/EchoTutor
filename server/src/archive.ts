@@ -288,6 +288,15 @@ export async function exportSessionAudio(
     sampleRate: SAMPLE_RATE,
     gapSec: GAP_SEC,
     utterances: metas,
+    ...(session.summaries.length > 0
+      ? {
+          coachSummaries: session.summaries.map((s) => ({
+            text: s.text,
+            utteranceCount: s.utteranceCount,
+            createdAt: new Date(s.createdAt).toISOString(),
+          })),
+        }
+      : {}),
     messages: session.messages.map((m) => ({ role: m.role, text: m.content })),
   };
   await writeFile(join(targetDir, 'source.json'), JSON.stringify(source, null, 2)).catch(

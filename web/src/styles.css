@@ -396,6 +396,30 @@ button {
   border-bottom-left-radius: 4px;
 }
 
+/* ── Coach summary card ("Wrap up") ──────────────────────── */
+
+.message.coach {
+  justify-content: flex-start;
+}
+
+.message.coach .bubble {
+  max-width: min(42rem, 92%);
+  background: #f4f0ff;
+  border: 1px solid #d6ccf5;
+  border-left: 4px solid #7a5af8;
+  border-radius: 10px;
+  font-size: 0.92rem;
+}
+
+.coach-label {
+  font-weight: 600;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #6947e8;
+  margin-bottom: 0.35rem;
+}
+
 .typing {
   color: var(--muted);
   animation: blink 1s infinite;

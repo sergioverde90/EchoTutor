@@ -168,3 +168,20 @@ export async function streamOpening(
     signal,
   );
 }
+
+/**
+ * "Wrap up" coach summary (SSE: token → done). Text-only; the same
+ * TurnEvents handlers work — onAudio is simply never called.
+ */
+export async function streamSummary(
+  sessionId: string,
+  ev: TurnEvents,
+  signal?: AbortSignal,
+): Promise<void> {
+  await sseStream(
+    `/api/sessions/${sessionId}/summary`,
+    { method: 'POST' },
+    dispatchTurnEvents(ev),
+    signal,
+  );
+}

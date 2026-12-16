@@ -82,6 +82,11 @@ server was started with a server-side reasoning default; restart it with
    the in-flight turn are cancelled immediately.
 5. **📖 Vocabulary panel**: collapsible cheat-sheet of useful words/phrases
    for the topic. **← button** changes topic (fresh session).
+6. **📋 Wrap up**: click anytime for an instant coach summary of what to
+   improve (grammar, word usage, phrasing — e.g. "misused 'used to'").
+   Text-only card; the conversation continues afterwards. It's also included
+   in the 📊 export, and eng-tutor adds phoneme-level pronunciation feedback
+   on top (see below).
 
 ## Troubleshooting
 

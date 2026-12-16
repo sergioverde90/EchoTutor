@@ -30,7 +30,7 @@ export interface Health {
 }
 
 export interface ChatMessage {
-  role: 'user' | 'assistant';
+  role: 'user' | 'assistant' | 'coach';
   text: string;
   streaming?: boolean;
 }
