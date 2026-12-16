@@ -9,6 +9,7 @@
     "dev": "bash scripts/dev.sh",
     "start": "bash scripts/start.sh",
     "stop": "bash scripts/stop.sh",
+    "prune-audio": "node server/src/prune-audio.ts",
     "typecheck": "npm --prefix server run typecheck && npm --prefix web run typecheck"
   }
 }

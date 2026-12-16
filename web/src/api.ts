@@ -50,6 +50,18 @@ export function fetchHealth(): Promise<Health> {
   return json('/api/health');
 }
 
+export interface ExportResult {
+  sessionName: string;
+  path: string;
+  durationSec: number;
+  utteranceCount: number;
+}
+
+/** Merge this session's utterances into an eng-tutor-ready recording. */
+export function exportSession(sessionId: string): Promise<ExportResult> {
+  return json(`/api/sessions/${sessionId}/export`, { method: 'POST' });
+}
+
 export function createSession(
   topicId: string,
   persona: string,

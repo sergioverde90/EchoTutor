@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createSession, streamOpening, streamTurn } from '../api';
+import { createSession, exportSession, streamOpening, streamTurn } from '../api';
 import { player } from '../audio/player';
 import type { ChatMessage, CefrLevel, PersonaId, Topic } from '../types';
 import { MicButton } from './MicButton';
@@ -29,6 +29,8 @@ export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props
   const [speaking, setSpeaking] = useState(false);
   const [vocabOpen, setVocabOpen] = useState(false);
   const [fatal, setFatal] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportNote, setExportNote] = useState<{ text: string; ok: boolean } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -191,6 +193,30 @@ export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props
     onExit();
   }, [handleBargeIn, onExit]);
 
+  /** Export this conversation for offline eng-tutor analysis. */
+  const handleExport = useCallback((): void => {
+    if (!sessionId || exporting) return;
+    setExporting(true);
+    setExportNote(null);
+    void exportSession(sessionId)
+      .then((r) =>
+        setExportNote({
+          ok: true,
+          text:
+            `Exported ${r.utteranceCount} utterance${r.utteranceCount === 1 ? '' : 's'} ` +
+            `(${r.durationSec}s) as “${r.sessionName}”. Analyze it with: ` +
+            `cd ../transcriber && uv run eng-tutor analyze ${r.sessionName}`,
+        }),
+      )
+      .catch((e) =>
+        setExportNote({
+          ok: false,
+          text: e instanceof Error ? e.message : String(e),
+        }),
+      )
+      .finally(() => setExporting(false));
+  }, [sessionId, exporting]);
+
   return (
     <div className="chat">
       <header className="chat-header">
@@ -206,6 +232,15 @@ export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props
             </small>
           </div>
         </div>
+        <button
+          type="button"
+          className="icon-button"
+          onClick={handleExport}
+          disabled={exporting || sessionId === null}
+          title="Export this conversation for eng-tutor analysis"
+        >
+          {exporting ? '…' : '📊'}
+        </button>
         <button
           type="button"
           className={`icon-button${vocabOpen ? ' active' : ''}`}
@@ -246,6 +281,20 @@ export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props
           onToggle={() => setVocabOpen((v) => !v)}
         />
       </div>
+
+      {exportNote && (
+        <div className={`export-note${exportNote.ok ? '' : ' error'}`}>
+          <span>{exportNote.text}</span>
+          <button
+            type="button"
+            className="export-note-close"
+            onClick={() => setExportNote(null)}
+            aria-label="Dismiss"
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       <footer className="chat-footer">
         {speaking && <div className="speaking-indicator">🔊 Speaking…</div>}

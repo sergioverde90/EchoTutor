@@ -425,6 +425,39 @@ button {
   border-color: #fedf89;
 }
 
+/* ── Export note (eng-tutor integration) ──────────────────── */
+
+.export-note {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 1rem;
+  padding: 0.55rem 0.9rem;
+  background: #ecfdf3;
+  color: #067647;
+  border: 1px solid #abefc6;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.export-note.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: #fda29b;
+}
+
+.export-note-close {
+  margin-left: auto;
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  font-size: 0.85rem;
+  padding: 0.1rem 0.3rem;
+}
+
 /* ── Chat footer / mic ───────────────────────────────────── */
 
 .chat-footer {

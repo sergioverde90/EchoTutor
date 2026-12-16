@@ -29,6 +29,12 @@ import {
   whisperStatus,
 } from './stt.ts';
 import { sanitizeForSpeech, SentenceSplitter, synthesizeToWav } from './tts.ts';
+import {
+  exportSessionAudio,
+  pruneOldSessionAudio,
+  saveUtteranceTranscript,
+  saveUtteranceWav,
+} from './archive.ts';
 
 const config = loadConfig();
 const app = express();
@@ -371,6 +377,10 @@ async function runTurn(
     return;
   }
 
+  // Persist the raw utterance for later eng-tutor export (best-effort —
+  // archive problems must never break the conversation).
+  const utteranceIndex = await saveUtteranceWav(config, session.id, wav);
+
   // 2) Speech-to-text
   let transcript = '';
   try {
@@ -390,6 +400,9 @@ async function runTurn(
       retryable: true,
     });
     return;
+  }
+  if (utteranceIndex !== null) {
+    void saveUtteranceTranscript(config, session.id, utteranceIndex, transcript);
   }
   sseSend(res, 'transcript', { text: transcript });
   appendMessages(session.id, [{ role: 'user', content: transcript }]);
@@ -486,6 +499,21 @@ app.post('/api/sessions/:id/turn', (req, res) => {
   void runTurn(req, res, session, abort.signal).finally(() => res.end());
 });
 
+/** Merge this session's stored utterances into an eng-tutor-ready session. */
+app.post('/api/sessions/:id/export', async (req, res) => {
+  const session = getSession(req.params.id);
+  if (!session) {
+    res.status(404).json({ error: 'Session not found.' });
+    return;
+  }
+  try {
+    const result = await exportSessionAudio(config, session);
+    res.json(result);
+  } catch (e) {
+    res.status(400).json({ error: errMessage(e) });
+  }
+});
+
 // ── Unknown API routes, static serving, errors ───────────────────────────
 
 app.use('/api', (_req, res) => {
@@ -518,6 +546,9 @@ const server = app.listen(config.apiPort, config.bindHost, () => {
   console.log(`[english-chat] LLM: ${s.llmBaseUrl} (model: ${s.llmModel}, flavor: ${s.llmFlavor})`);
   console.log(`[english-chat] whisper: ${config.whisperUrl} (${config.whisperModelPath})`);
   console.log(`[english-chat] tts: ${config.ttsVoice} via ${config.piperBin}`);
+  void pruneOldSessionAudio(config).then((n) => {
+    if (n > 0) console.log(`[english-chat] pruned ${n} session-audio folder(s) older than ${config.audioRetentionDays} days`);
+  });
 });
 
 function shutdown(): void {

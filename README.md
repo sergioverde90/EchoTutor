@@ -38,6 +38,7 @@ Then open **http://localhost:3000** and pick a topic.
 | `npm run dev` | Dev stack with hot reload (whisper-server + backend + Vite) |
 | `npm run start` | Production-style: builds the web app, serves it on :3000 |
 | `npm run stop` | Stops everything `dev`/`start` launched |
+| `npm run prune-audio` | Deletes stored utterance audio older than `AUDIO_RETENTION_DAYS` (also happens on boot) |
 | `npm run typecheck` | Type-checks server + web |
 
 Logs go to `logs/`, PID files to `.run/`.
@@ -105,6 +106,28 @@ Two caveats:
   (automatic HTTPS), or an SSH port-forward (`ssh -L 3000:localhost:3000 …`)
   and browse to localhost on the remote machine.
 
+## Analyzing your conversations with eng-tutor
+
+Every utterance you record is kept (raw 16 kHz WAV, `server/data/sessions/`,
+gitignored, pruned after `AUDIO_RETENTION_DAYS` — default 30) so a
+conversation can be handed to the [eng-tutor](../transcriber) analysis
+pipeline for grammar / filler-word / **phoneme-level pronunciation**
+feedback:
+
+1. Click **📊** in the chat header. The utterances are merged into one
+   recording (0.8 s silence between them — eng-tutor's VAD re-splits them
+   back into per-utterance segments) and written to
+   `../transcriber/data/recordings/chat-<topic>-<timestamp>/`, together with
+   a `source.json` sidecar mapping utterances/offsets to your chat turns.
+2. Analyze it: `cd ../transcriber && uv run eng-tutor analyze <session-name>`
+   (the banner shows the exact command). The report lands in
+   `transcriber/data/feedback/<session-name>.md` and the session joins
+   `eng-tutor sessions` / `digest` alongside your meeting recordings.
+
+Configure the target folder with `TRANSCRIBER_RECORDINGS_DIR` in `.env`.
+eng-tutor needs its own LLM settings (`tutor_url` / `tutor_api_key` in its
+`config.toml`) — it never shares english-chat's settings.
+
 ## Architecture
 
 ```
@@ -115,6 +138,7 @@ Backend (Express, Node 24 native TS, :3001)
   ├─ POST /api/sessions → { sessionId, openingLine }
   ├─ GET  /api/sessions/:id/opening   (SSE: spoken opening line)
   ├─ POST /api/sessions/:id/turn      (multipart WAV → SSE turn pipeline)
+  ├─ POST /api/sessions/:id/export    (merge utterances → eng-tutor session)
   └─ serves web/dist (production)
 External: whisper-server :8081 (this repo starts it) · your LLM server (yours)
 ```

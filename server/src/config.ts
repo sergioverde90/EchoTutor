@@ -39,6 +39,12 @@ export interface Config {
   bindHost: string;
   /** server/data/settings.json — runtime settings edited via the UI. */
   settingsFile: string;
+  /** server/data/sessions/<id>/ — persisted user utterance audio. */
+  sessionsDataDir: string;
+  /** eng-tutor recordings dir that exports are written into. */
+  transcriberRecordingsDir: string;
+  /** Utterance audio older than this many days is pruned on boot. */
+  audioRetentionDays: number;
 }
 
 function envStr(name: string, fallback: string): string {
@@ -93,5 +99,10 @@ export function loadConfig(): Config {
     apiPort: envNum('API_PORT', 3001),
     bindHost: envStr('BIND_HOST', '127.0.0.1'),
     settingsFile: resolve(PROJECT_ROOT, 'server', 'data', 'settings.json'),
+    sessionsDataDir: resolve(PROJECT_ROOT, 'server', 'data', 'sessions'),
+    transcriberRecordingsDir: abs(
+      envStr('TRANSCRIBER_RECORDINGS_DIR', '../transcriber/data/recordings'),
+    ),
+    audioRetentionDays: envNum('AUDIO_RETENTION_DAYS', 30),
   };
 }
