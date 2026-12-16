@@ -17,7 +17,7 @@ export interface Topic {
   vocabulary: string[];
 }
 
-const TOPICS_FILE = resolve(PROJECT_ROOT, 'server', 'data', 'topics.json');
+const TOPICS_FILE = resolve(PROJECT_ROOT, 'topics.json');
 
 let cache: Topic[] | null = null;
 let cacheMtimeMs = 0;

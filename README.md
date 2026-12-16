@@ -88,6 +88,31 @@ server was started with a server-side reasoning default; restart it with
    in the 📊 export, and eng-tutor adds phoneme-level pronunciation feedback
    on top (see below).
 
+## Customizing topics
+
+Topics are configured in **[`topics.json`](topics.json)** at the project root
+(tracked in git — edit it freely, it's yours). The file is **hot-reloaded**:
+save it and refresh the browser; no restart needed. Each topic:
+
+```json
+{
+  "id": "cooking-and-recipes",   // unique kebab-case key (used in exports)
+  "title": "Cooking & recipes",  // shown on the topic card
+  "category": "Daily life",      // group label on the card
+  "level": "A2",                 // CEFR filter tag, or "any" (like free-talk)
+  "emoji": "🍳",                 // card icon
+  "openingLine": "…",            // the tutor's first spoken message
+  "guidance": "…",               // steering for the system prompt — shape HOW
+                                 //   the conversation goes (questions to ask,
+                                 //   scenarios, correction style)
+  "vocabulary": ["…", "…"]       // 5–8 items for the 📖 cheat-sheet panel
+}
+```
+
+Keep at least one topic in the file (an empty list makes `/api/topics` fail),
+and `id`s must be unique. `free-talk` is special: its `level` is `"any"`, so
+it always appears regardless of the level filter.
+
 ## Troubleshooting
 
 | Symptom | Fix |
