@@ -123,6 +123,7 @@ it always appears regardless of the level filter.
 | HTTP 500 "Conflicting thinking settings" | Restart llama-server with `--reasoning off` |
 | "I didn't catch that" | Very short/quiet recordings are rejected before STT — speak a bit longer |
 | TTS warning, text-only answers | Check `TTS_PIPER_BIN` / run `npm run setup` (voice missing) |
+| Mic slow to start / speech late with Bluetooth headphones | The app pre-warms mic + audio at session start; a brief quality dip when talking is normal macOS Bluetooth profile switching (A2DP↔HFP), not an app bug |
 | Port already in use | `npm run stop` |
 
 ## LAN access (optional)

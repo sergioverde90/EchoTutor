@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createSession, exportSession, streamOpening, streamSummary, streamTurn } from '../api';
 import { player } from '../audio/player';
+import { warmUpMic } from '../audio/recorder';
 import type { ChatMessage, CefrLevel, PersonaId, Topic } from '../types';
 import { MicButton } from './MicButton';
 import { VocabularyPanel } from './VocabularyPanel';
@@ -47,6 +48,12 @@ export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props
   useEffect(() => {
     let cancelled = false;
     const ac = new AbortController();
+
+    // Front-load audio-device init: the first spoken sentence then starts
+    // immediately, and the mic (plus any Bluetooth profile switch) is
+    // ready before the learner presses talk.
+    player.warmUp();
+    void warmUpMic();
 
     void (async () => {
       try {

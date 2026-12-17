@@ -14,6 +14,8 @@ function base64ToBytes(b64: string): Uint8Array {
 export class AudioPlayer {
   private ctx: AudioContext | null = null;
   private queue: AudioBuffer[] = [];
+  /** Serializes decodeAudioData so chunks are enqueued in arrival order. */
+  private decodeChain: Promise<void> = Promise.resolve();
   private current: AudioBufferSourceNode | null = null;
   private active = false;
   private generation = 0;
@@ -31,15 +33,36 @@ export class AudioPlayer {
     return this.ctx;
   }
 
+  /**
+   * Create/resume the context and wake the output path with a silent
+   * buffer. Call from a user gesture (session start) so the first spoken
+   * chunk plays immediately instead of paying context-creation, decoder
+   * init and device wake-up costs mid-sentence.
+   */
+  warmUp(): void {
+    const ctx = this.ensureCtx();
+    const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
+    const src = ctx.createBufferSource();
+    src.buffer = silent;
+    src.connect(ctx.destination);
+    src.start();
+  }
+
   enqueueWavBase64(b64: string): void {
     if (!b64) return;
     const bytes = base64ToBytes(b64);
     // Copy into a fresh ArrayBuffer (decodeAudioData detaches the buffer).
     const copy = bytes.slice().buffer;
     const ctx = this.ensureCtx();
-    void ctx
-      .decodeAudioData(copy)
-      .then((audio) => {
+    const gen = this.generation;
+    // Decodes are serialized so chunks enter the queue in arrival order
+    // (= sentence order). In parallel, a later sentence could overtake an
+    // earlier one: the first decode pays a decoder-init cost, so speech
+    // used to start "in the middle of a sentence".
+    this.decodeChain = this.decodeChain
+      .then(async () => {
+        const audio = await ctx.decodeAudioData(copy);
+        if (gen !== this.generation) return; // barge-in while decoding
         this.queue.push(audio);
         void this.pump();
       })
@@ -96,6 +119,7 @@ export class AudioPlayer {
   cancel(): void {
     this.generation++;
     this.queue = [];
+    this.decodeChain = Promise.resolve(); // don't queue behind stale decodes
     const cur = this.current;
     this.current = null;
     if (cur) {

@@ -187,3 +187,18 @@ export class Recorder {
     this.chunks = [];
   }
 }
+
+/**
+ * One-shot mic warm-up: open the input and close it right away so the
+ * OS/browser is ready when the learner actually presses talk — and
+ * Bluetooth headsets have already switched profiles. Called at session
+ * start; failures are ignored (the real attempt surfaces any error).
+ */
+export async function warmUpMic(): Promise<void> {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    for (const t of stream.getTracks()) t.stop();
+  } catch {
+    /* no mic / denied — the real attempt will show the error */
+  }
+}
