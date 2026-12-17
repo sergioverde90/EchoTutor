@@ -265,6 +265,9 @@ app.post('/api/sessions/:id/message', (req, res) => {
   void (async () => {
     try {
       appendMessages(session.id, [{ role: 'user', content: text }]);
+      // Text turns are learner utterances too — the wrap-up coach and the
+      // min-utterances guard must see them, same as voice turns.
+      recordUserUtterance(session.id, text);
       const settings = resolveSettings(config);
       let fullText = '';
       for await (const token of streamChatCompletion(
