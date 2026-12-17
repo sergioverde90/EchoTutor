@@ -11,6 +11,8 @@ export interface RuntimeSettings {
   llmFlavor?: LlmFlavor;
   llmApiKey?: string;
   ttsVoice?: string;
+  /** Kokoro speech-rate multiplier (0.5–2.0). */
+  ttsSpeed?: number;
 }
 
 export interface EffectiveSettings {
@@ -24,6 +26,8 @@ export interface EffectiveSettings {
   /** Selectable voices for the active engine: Kokoro presets, or
    *  voices shipped on disk (models/tts/*.onnx) for Piper. */
   voices: string[];
+  /** Kokoro speech-rate multiplier (ignored by the Piper engine). */
+  ttsSpeed: number;
 }
 
 const FLAVORS: LlmFlavor[] = ['llamacpp', 'ollama', 'vllm', 'sglang'];
@@ -87,6 +91,17 @@ export function normalizeSettingsPatch(body: unknown): RuntimeSettings {
     }
     patch.ttsVoice = b.ttsVoice.trim();
   }
+  if (b.ttsSpeed !== undefined) {
+    if (
+      typeof b.ttsSpeed !== 'number' ||
+      !Number.isFinite(b.ttsSpeed) ||
+      b.ttsSpeed < 0.5 ||
+      b.ttsSpeed > 2
+    ) {
+      throw new AppError('ttsSpeed must be a number between 0.5 and 2.');
+    }
+    patch.ttsSpeed = b.ttsSpeed;
+  }
   return patch;
 }
 
@@ -122,6 +137,7 @@ export function resolveSettings(config: Config): EffectiveSettings {
       ttsVoice,
       ttsEngine: 'kokoro',
       voices: KOKORO_VOICES,
+      ttsSpeed: rt.ttsSpeed ?? config.kokoroSpeed,
     };
   }
   return {
@@ -132,6 +148,7 @@ export function resolveSettings(config: Config): EffectiveSettings {
     ttsVoice: rt.ttsVoice ?? config.ttsVoice,
     ttsEngine: 'piper',
     voices: listTtsVoices(config),
+    ttsSpeed: rt.ttsSpeed ?? config.kokoroSpeed,
   };
 }
 

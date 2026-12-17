@@ -25,7 +25,10 @@ export function fetchSettings(): Promise<AppSettings> {
 
 export function saveSettings(
   patch: Partial<
-    Pick<AppSettings, 'llmBaseUrl' | 'llmModel' | 'llmFlavor' | 'llmApiKey' | 'ttsVoice'>
+    Pick<
+      AppSettings,
+      'llmBaseUrl' | 'llmModel' | 'llmFlavor' | 'llmApiKey' | 'ttsVoice' | 'ttsSpeed'
+    >
   >,
 ): Promise<AppSettings> {
   return json('/api/settings', {

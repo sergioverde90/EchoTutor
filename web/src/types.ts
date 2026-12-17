@@ -23,6 +23,8 @@ export interface AppSettings {
   ttsEngine: 'piper' | 'kokoro';
   /** Selectable voices for the active engine. */
   voices: string[];
+  /** Kokoro speech-rate multiplier (0.5–2.0). */
+  ttsSpeed: number;
 }
 
 export interface Health {

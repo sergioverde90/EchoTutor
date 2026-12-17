@@ -181,11 +181,10 @@ export class KokoroWorker {
   }
 
   /** Synthesize one sentence to 16-bit PCM WAV bytes. Respawns if needed.
-   *  `voice` overrides the configured default (e.g. a drawer selection). */
+   *  `voice`/`speed` override the configured defaults (drawer selections). */
   async synthesize(
     text: string,
-    signal?: AbortSignal,
-    voice?: string,
+    opts: { signal?: AbortSignal; voice?: string; speed?: number } = {},
   ): Promise<Buffer> {
     if (!this.ready) this.ready = this.start();
     await this.ready;
@@ -203,6 +202,7 @@ export class KokoroWorker {
           reject(new AppError('Kokoro synthesis timed out.', true));
         }, SYNTH_TIMEOUT_MS),
       };
+      const signal = opts.signal;
       if (signal) {
         entry.onAbort = () => signal.removeEventListener('abort', entry.onAbort!);
         if (signal.aborted) {
@@ -219,12 +219,16 @@ export class KokoroWorker {
         }, { once: true });
       }
       this.pending.set(id, entry);
+      const speed =
+        opts.speed !== undefined && Number.isFinite(opts.speed) && opts.speed > 0
+          ? opts.speed
+          : this.config.kokoroSpeed;
       child.stdin.write(
         JSON.stringify({
           id,
           text,
-          voice: voice && voice.trim() ? voice.trim() : this.config.kokoroVoice,
-          speed: this.config.kokoroSpeed,
+          voice: opts.voice && opts.voice.trim() ? opts.voice.trim() : this.config.kokoroVoice,
+          speed,
         }) + '\n',
       );
     });

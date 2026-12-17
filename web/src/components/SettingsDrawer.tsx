@@ -21,6 +21,7 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
   const [flavor, setFlavor] = useState(settings.llmFlavor);
   const [apiKey, setApiKey] = useState(settings.llmApiKey);
   const [voice, setVoice] = useState(settings.ttsVoice);
+  const [speed, setSpeed] = useState(settings.ttsSpeed);
   const [testResult, setTestResult] = useState<{ ok: boolean; error?: string } | null>(null);
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -37,6 +38,7 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
     setFlavor(settings.llmFlavor);
     setApiKey(settings.llmApiKey);
     setVoice(settings.ttsVoice);
+    setSpeed(settings.ttsSpeed);
     setTestResult(null);
     setSaved(false);
     void fetchHealth()
@@ -167,9 +169,22 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
             </select>
           </label>
           {settings.ttsEngine === 'kokoro' && (
-            <p className="hint">
-              English Kokoro voices: a/b = American/British accent, f/m = female/male.
-            </p>
+            <>
+              <label>
+                Speech speed (× — 1.0 is native pace)
+                <input
+                  type="number"
+                  min={0.5}
+                  max={2}
+                  step={0.05}
+                  value={speed}
+                  onChange={(e) => setSpeed(Number(e.target.value))}
+                />
+              </label>
+              <p className="hint">
+                English Kokoro voices: a/b = American/British accent, f/m = female/male.
+              </p>
+            </>
           )}
         </section>
 
@@ -186,6 +201,7 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
               llmFlavor: flavor,
               llmApiKey: apiKey,
               ttsVoice: voice,
+              ...(settings.ttsEngine === 'kokoro' ? { ttsSpeed: speed } : {}),
             })
               .then((s) => {
                 onSaved(s);

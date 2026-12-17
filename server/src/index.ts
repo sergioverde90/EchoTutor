@@ -50,7 +50,11 @@ const kokoro = new KokoroWorker(config);
 async function synthesizeSpeech(text: string, signal?: AbortSignal): Promise<Buffer> {
   const settings = resolveSettings(config);
   if (config.ttsEngine === 'kokoro') {
-    return kokoro.synthesize(text, signal, settings.ttsVoice);
+    return kokoro.synthesize(text, {
+      signal,
+      voice: settings.ttsVoice,
+      speed: settings.ttsSpeed,
+    });
   }
   return synthesizeToWav(text, {
     piperBin: config.piperBin,
@@ -638,7 +642,7 @@ const server = app.listen(config.apiPort, config.bindHost, () => {
   console.log(`[english-chat] whisper: ${config.whisperUrl} (${config.whisperModelPath})`);
   console.log(
     config.ttsEngine === 'kokoro'
-      ? `[english-chat] tts: kokoro (${config.kokoroVoice}, speed ${config.kokoroSpeed}) via ${config.kokoroDir}`
+      ? `[english-chat] tts: kokoro (${s.ttsVoice}, speed ${s.ttsSpeed}) via ${config.kokoroDir}`
       : `[english-chat] tts: ${config.ttsVoice} via ${config.piperBin}`,
   );
   void pruneOldSessionAudio(config).then((n) => {
