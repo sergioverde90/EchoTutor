@@ -31,7 +31,12 @@ import {
   transcribeWav,
   whisperStatus,
 } from './stt.ts';
-import { sanitizeForSpeech, SentenceSplitter, synthesizeToWav } from './tts.ts';
+import {
+  sanitizeForSpeech,
+  SentenceSplitter,
+  speedFactorForSentence,
+  synthesizeToWav,
+} from './tts.ts';
 import { KokoroWorker, kokoroAvailable } from './kokoro.ts';
 import {
   exportSessionAudio,
@@ -53,7 +58,7 @@ async function synthesizeSpeech(text: string, signal?: AbortSignal): Promise<Buf
     return kokoro.synthesize(text, {
       signal,
       voice: settings.ttsVoice,
-      speed: settings.ttsSpeed,
+      speed: settings.ttsSpeed * speedFactorForSentence(text),
     });
   }
   return synthesizeToWav(text, {

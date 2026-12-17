@@ -86,6 +86,22 @@ export function sanitizeForSpeech(text: string): string {
 
 // ── Sentence splitting ───────────────────────────────────────────────────
 
+/**
+ * Sentence-level rhythm: modulate the base speech rate by a few percent
+ * according to sentence type, so consecutive sentences have a subtle
+ * ebb and flow instead of a metronome pace (questions land a touch
+ * slower and more deliberate, short interjections perk up, long
+ * explanations settle). Kept within ±5% so adjacent sentences never
+ * sound like two different speakers.
+ */
+export function speedFactorForSentence(sentence: string): number {
+  const s = sentence.trim();
+  if (s.length < 40) return 1.05; // short interjection — perk up
+  if (s.endsWith('?')) return 0.97; // question — deliberate
+  if (s.length > 120) return 0.98; // long explanation — settle
+  return 1.0;
+}
+
 /** Cap so a runaway sentence doesn't delay speech indefinitely. */
 const MAX_SENTENCE_LEN = 200;
 
