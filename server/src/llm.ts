@@ -86,23 +86,36 @@ export class ThinkTagStripper {
         this.inThink = false;
         continue;
       }
+      // Outside a think block: drop any tag we find. Open tags enter think
+      // mode; STRAY CLOSE TAGS (servers emit a lone `` when thinking is
+      // disabled — no matching open) are dropped and we stay outside.
       let start = -1;
       let startLen = 0;
+      let opensThink = false;
       for (const tag of OPEN_TAGS) {
         const i = this.buf.indexOf(tag);
         if (i !== -1 && (start === -1 || i < start)) {
           start = i;
           startLen = tag.length;
+          opensThink = true;
+        }
+      }
+      for (const tag of CLOSE_TAGS) {
+        const i = this.buf.indexOf(tag);
+        if (i !== -1 && (start === -1 || i < start)) {
+          start = i;
+          startLen = tag.length;
+          opensThink = false;
         }
       }
       if (start !== -1) {
         out += this.buf.slice(0, start);
         this.buf = this.buf.slice(start + startLen);
-        this.inThink = true;
+        this.inThink = opensThink;
         continue;
       }
-      // No complete open tag: hold back a suffix that could become one.
-      const hold = partialTagSuffixLen(this.buf, OPEN_TAGS);
+      // No complete tag: hold back a suffix that could still become one.
+      const hold = partialTagSuffixLen(this.buf, [...OPEN_TAGS, ...CLOSE_TAGS]);
       out += this.buf.slice(0, this.buf.length - hold);
       this.buf = this.buf.slice(this.buf.length - hold);
       break;
