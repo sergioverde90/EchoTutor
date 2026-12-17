@@ -44,6 +44,41 @@ export function sanitizeForSpeech(text: string): string {
   s = s.replace(/^\s*([-*_]\s*){3,}$/gm, ' ');
   // Emoji & symbol blocks.
   s = s.replace(EMOJI_RE, ' ');
+  // Punctuation espeak-ng mangles when read aloud (verified empirically:
+  // parentheses cost ~0.5 s of "left parenthesis … right parenthesis",
+  // straight quotes ~0.2 s of noise, em-dashes an unnatural glitch,
+  // "&" is not spoken as "and"). Translate to speakable equivalents:
+  //   em/en dashes (and "--") → comma pause
+  s = s.replace(/\s*[—–]+\s*/g, ', ');
+  s = s.replace(/\s*--\s*/g, ', ');
+  //   ellipses → plain sentence end (not "dot dot dot")
+  s = s.replace(/…/g, '. ');
+  s = s.replace(/(?:\s*\.\s*){3,}/g, '. ');
+  //   parentheses/brackets → keep the content, comma-wrapped
+  s = s.replace(/\s*\(([^)]*)\)\s*/g, (_m, inner: string) => {
+    const t = inner.trim();
+    return t ? `, ${t}, ` : ' ';
+  });
+  s = s.replace(/\s*\[([^\]]*)\]\s*/g, (_m, inner: string) => {
+    const t = inner.trim();
+    return t ? `, ${t}, ` : ' ';
+  });
+  //   ampersand → "and"
+  s = s.replace(/(\w)\s*&\s*(\w)/g, '$1 and $2');
+  //   percent sign → word
+  s = s.replace(/(\d)\s*%/g, '$1 percent');
+  // Curly apostrophe inside a word (“don’t”) → ASCII apostrophe…
+  s = s.replace(/(\w)\u2019(\w)/gu, "$1'$2");
+  // …stray quotation marks → dropped (espeak verbalizes them otherwise).
+  s = s.replace(/["\u201C\u201D\u201E\u00AB\u00BB]/g, ' ');
+  s = s.replace(/(?<![A-Za-z0-9])['\u2018\u2019\u201B]|[\u2018\u2019\u201B](?![A-Za-z0-9])/g, ' ');
+  // Fix punctuation run-ups left by the replacements above
+  // (", ,", ", ." → ". ", commas after ?/!, leading/trailing commas).
+  s = s.replace(/,\s*,/g, ',');
+  s = s.replace(/[,;]\s*(?=[.!?])/g, '');
+  s = s.replace(/([.!?])\s*,\s*/g, '$1 ');
+  s = s.replace(/\s+,/g, ',');
+  s = s.replace(/^[,;]+\s*|[,;]+\s*$/g, '');
   // Collapse whitespace.
   s = s.replace(/\s+/g, ' ').trim();
   return s;
