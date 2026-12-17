@@ -1,4 +1,5 @@
-import { dirname, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 
@@ -69,6 +70,16 @@ function abs(p: string): string {
   return p.startsWith('/') ? p : resolve(PROJECT_ROOT, p);
 }
 
+/** If `bin` is a bare name, resolve it against PATH (so defaults keep working). */
+function resolveBin(bin: string): string {
+  if (bin.includes('/')) return bin;
+  for (const dir of (process.env.PATH ?? '').split(delimiter)) {
+    const candidate = join(dir, bin);
+    if (existsSync(candidate)) return candidate;
+  }
+  return bin;
+}
+
 export function loadConfig(): Config {
   const flavorRaw = envStr('LLM_FLAVOR', 'llamacpp').toLowerCase();
   const flavor: LlmFlavor =
@@ -91,16 +102,10 @@ export function loadConfig(): Config {
       presencePenalty: envNum('LLM_PRESENCE_PENALTY', 1.5),
       repetitionPenalty: envNum('LLM_REPETITION_PENALTY', 1.0),
     },
-    whisperServerBin: envStr(
-      'WHISPER_SERVER_BIN',
-      '/Users/sergio/projects/ai/whisper.cpp/build/bin/whisper-server',
-    ),
+    whisperServerBin: resolveBin(envStr('WHISPER_SERVER_BIN', 'whisper-server')),
     whisperModelPath: abs(envStr('WHISPER_MODEL', 'models/ggml-small.en.bin')),
     whisperUrl: `http://127.0.0.1:${envNum('WHISPER_PORT', 8081)}`,
-    piperBin: envStr(
-      'TTS_PIPER_BIN',
-      '/Users/sergio/Library/Python/3.9/bin/piper',
-    ),
+    piperBin: resolveBin(envStr('TTS_PIPER_BIN', 'piper')),
     ttsVoiceDir: abs(envStr('TTS_VOICE_DIR', 'models/tts')),
     ttsVoice: envStr('TTS_VOICE', 'en_US-lessac-medium'),
     ttsEngine: envStr('TTS_ENGINE', 'piper').toLowerCase() === 'kokoro' ? 'kokoro' : 'piper',

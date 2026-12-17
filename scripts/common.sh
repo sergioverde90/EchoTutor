@@ -24,7 +24,9 @@ load_env() {
   WHISPER_PORT="${WHISPER_PORT:-8081}"
   API_PORT="${API_PORT:-3001}"
   WEB_PORT="${WEB_PORT:-3000}"
-  WHISPER_SERVER_BIN="${WHISPER_SERVER_BIN:-/Users/sergio/projects/ai/whisper.cpp/build/bin/whisper-server}"
+  # Fall back to whisper-server on PATH; if still empty, the start scripts
+  # warn and run without voice input.
+  WHISPER_SERVER_BIN="${WHISPER_SERVER_BIN:-$(command -v whisper-server 2>/dev/null || true)}"
 
   case "$WHISPER_MODEL" in
     /*) WHISPER_MODEL_ABS="$WHISPER_MODEL" ;;

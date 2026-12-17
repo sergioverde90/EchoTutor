@@ -16,7 +16,8 @@ fi
 # ── Whisper STT model (ggml-small.en, ~466 MB) ────────────────────────────
 # Uses whisper.cpp's own download script, but writes ONLY into
 # english-chat/models/ (second argument = target directory).
-WHISPER_DL="/Users/sergio/projects/ai/whisper.cpp/models/download-ggml-model.sh"
+# Optional: point WHISPER_DIR at your local whisper.cpp checkout.
+WHISPER_DL="${WHISPER_DIR:-$HOME/whisper.cpp}/models/download-ggml-model.sh"
 if [ -f models/ggml-small.en.bin ]; then
   echo "whisper model already present: models/ggml-small.en.bin"
 elif [ -x "$WHISPER_DL" ]; then

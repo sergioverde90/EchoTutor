@@ -16,16 +16,16 @@ visible, and a collapsible vocabulary panel shows useful words for the topic.
 ## Requirements
 
 - **Node.js 24+** (the backend runs TypeScript natively — no build step)
-- **whisper.cpp** with a built `whisper-server` binary
-  (default: `/Users/sergio/projects/ai/whisper.cpp/build/bin/whisper-server`,
-  override with `WHISPER_SERVER_BIN` in `.env`)
+- **whisper.cpp** with a built `whisper-server` binary on your PATH, or set
+  its full path with `WHISPER_SERVER_BIN` in `.env`
 - **TTS — one of two local engines** (select with `TTS_ENGINE` in `.env`):
   - **Kokoro** (recommended, much more natural speech): provision once with
     `scripts/setup-kokoro.sh` (~350 MB into `models/kokoro/`), then set
     `TTS_ENGINE=kokoro` and pick a voice with `TTS_KOKORO_VOICE`
     (default `af_heart`; ~54 voices, e.g. `am_michael`, `af_bella`)
-  - **Piper** (lightweight fallback): `piper` CLI; default path
-    `/Users/sergio/Library/Python/3.9/bin/piper`, override with `TTS_PIPER_BIN`
+  - **Piper** (lightweight fallback): `piper` CLI on your PATH, or set its
+    full path with `TTS_PIPER_BIN` (pip `--user` installs typically live in
+    `~/Library/Python/<version>/bin` on macOS)
 - An **OpenAI-compatible LLM server** you run yourself (e.g. llama.cpp with
   Qwen4). The app only *calls* it — it never starts or manages it.
 
