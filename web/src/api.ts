@@ -66,11 +66,12 @@ export function createSession(
   topicId: string,
   persona: string,
   cefr: string,
+  styleSuggestions: boolean,
 ): Promise<{ sessionId: string; openingLine: string }> {
   return json('/api/sessions', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ topicId, persona, cefr }),
+    body: JSON.stringify({ topicId, persona, cefr, styleSuggestions }),
   });
 }
 

@@ -11,14 +11,15 @@ const LEVELS: CefrLevel[] = ['A2', 'B1', 'B2', 'C1'];
 
 interface Props {
   topic: Topic;
-  onStart: (persona: PersonaId, cefr: CefrLevel) => void;
+  onStart: (persona: PersonaId, cefr: CefrLevel, styleSuggestions: boolean) => void;
   onBack: () => void;
 }
 
-/** Session creation screen: persona preset + CEFR level. */
+/** Session creation screen: persona preset + CEFR level + feedback style. */
 export function SessionSetup({ topic, onStart, onBack }: Props) {
   const [persona, setPersona] = useState<PersonaId>('companion');
   const [cefr, setCefr] = useState<CefrLevel>('B1');
+  const [suggestions, setSuggestions] = useState(false);
 
   return (
     <div className="setup-card">
@@ -62,10 +63,33 @@ export function SessionSetup({ topic, onStart, onBack }: Props) {
         ))}
       </div>
 
+      <h2>Feedback</h2>
+      <div className="level-filter">
+        <button
+          type="button"
+          className={`chip${!suggestions ? ' active' : ''}`}
+          onClick={() => setSuggestions(false)}
+        >
+          Mistakes only
+        </button>
+        <button
+          type="button"
+          className={`chip${suggestions ? ' active' : ''}`}
+          onClick={() => setSuggestions(true)}
+        >
+          + style suggestions
+        </button>
+      </div>
+      <p className="subtitle feedback-note">
+        {suggestions
+          ? 'The tutor corrects real mistakes and occasionally offers optional alternative phrasings.'
+          : 'The tutor corrects real mistakes only — correct speech is never "re-suggested".'}
+      </p>
+
       <button
         type="button"
         className="primary-button"
-        onClick={() => onStart(persona, cefr)}
+        onClick={() => onStart(persona, cefr, suggestions)}
       >
         Start talking
       </button>

@@ -24,6 +24,8 @@ export interface Session {
   topic: Topic;
   persona: PersonaId;
   cefr: CefrLevel;
+  /** Opt-in: tutor may offer alternative phrasings (framed as suggestions). */
+  styleSuggestions: boolean;
   systemPrompt: string;
   /** User/assistant turns only (the system prompt is stored separately). */
   messages: ChatMessage[];
@@ -50,7 +52,12 @@ function sweepStale(): void {
   }
 }
 
-export function createSession(topic: Topic, persona: PersonaId, cefr: CefrLevel): Session {
+export function createSession(
+  topic: Topic,
+  persona: PersonaId,
+  cefr: CefrLevel,
+  styleSuggestions: boolean,
+): Session {
   sweepStale();
   const session: Session = {
     id: randomUUID(),
@@ -58,7 +65,8 @@ export function createSession(topic: Topic, persona: PersonaId, cefr: CefrLevel)
     topic,
     persona,
     cefr,
-    systemPrompt: composeSystemPrompt(topic, persona, cefr),
+    styleSuggestions,
+    systemPrompt: composeSystemPrompt(topic, persona, cefr, styleSuggestions),
     messages: [],
     userUtterances: [],
     summaries: [],

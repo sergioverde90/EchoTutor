@@ -9,7 +9,13 @@ import type { AppSettings, CefrLevel, PersonaId, Topic } from './types';
 type View =
   | { name: 'home' }
   | { name: 'setup'; topic: Topic }
-  | { name: 'chat'; topic: Topic; persona: PersonaId; cefr: CefrLevel };
+  | {
+      name: 'chat';
+      topic: Topic;
+      persona: PersonaId;
+      cefr: CefrLevel;
+      styleSuggestions: boolean;
+    };
 
 export default function App() {
   const [topics, setTopics] = useState<Topic[] | null>(null);
@@ -57,18 +63,19 @@ export default function App() {
         <SessionSetup
           topic={view.topic}
           onBack={() => setView({ name: 'home' })}
-          onStart={(persona, cefr) =>
-            setView({ name: 'chat', topic: view.topic, persona, cefr })
+          onStart={(persona, cefr, styleSuggestions) =>
+            setView({ name: 'chat', topic: view.topic, persona, cefr, styleSuggestions })
           }
         />
       )}
 
       {view.name === 'chat' && (
         <ChatView
-          key={`${view.topic.id}-${view.persona}-${view.cefr}`}
+          key={`${view.topic.id}-${view.persona}-${view.cefr}-${view.styleSuggestions}`}
           topic={view.topic}
           persona={view.persona}
           cefr={view.cefr}
+          styleSuggestions={view.styleSuggestions}
           onExit={() => setView({ name: 'home' })}
           onOpenSettings={() => setSettingsOpen(true)}
         />

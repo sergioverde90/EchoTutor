@@ -45,12 +45,55 @@ const VOICE_APP_CONSTRAINTS =
   'because your reply will be spoken aloud by a text-to-speech voice. Never mention that you ' +
   'are an AI system, a language model, or that you are reading instructions.';
 
+/**
+ * Correction policy shared by every persona: correct real mistakes ONLY.
+ * Offering an alternative to something the learner said correctly is a
+ * stylistic opinion, not a correction — that is opt-in via style
+ * suggestions (STYLE_SUGGESTIONS below).
+ */
+const CORRECTION_POLICY =
+  'Correct only real mistakes: grammar errors, wrong word choice, or phrasing that ' +
+  'genuinely does not work in English. If what the learner said is correct and ' +
+  'natural, do not comment on it, do not "fix" it, and do not suggest other ways ' +
+  'to say it — an alternative to a correct utterance is a stylistic opinion, not a ' +
+  'correction. Just respond and keep the conversation moving. When you do correct a ' +
+  'real mistake, you may include one natural alternative as part of that correction.';
+
+/** Appended when the learner opts into style suggestions. */
+const STYLE_SUGGESTIONS =
+  'Style suggestions are ENABLED for this session: occasionally — at most once ' +
+  'every few turns, and only when what the learner said was already correct — you ' +
+  'may offer an alternative phrasing explicitly framed as optional, e.g. "By the ' +
+  'way, if you wanted to sound more natural, you could say …". Never present a ' +
+  'suggestion as a correction.';
+
+/** Non-free-talk sessions: brief tangents are fine, chained tangents are not. */
+function topicAnchor(topic: Topic): string {
+  if (topic.id === 'free-talk') return '';
+  return (
+    'Stay anchored on today\'s topic. The learner may drift onto a tangent now and ' +
+    'then — that is natural: acknowledge it briefly (at most one short exchange), ' +
+    'then steer back to the topic with a relevant question or comment. Do not let ' +
+    'tangents chain into a new conversation; the point of this session is ' +
+    'practicing the topic.'
+  );
+}
+
 /** Compose the system prompt: persona × CEFR × topic guidance (plan §7). */
-export function composeSystemPrompt(topic: Topic, persona: PersonaId, cefr: CefrLevel): string {
+export function composeSystemPrompt(
+  topic: Topic,
+  persona: PersonaId,
+  cefr: CefrLevel,
+  styleSuggestions: boolean,
+): string {
+  const anchor = topicAnchor(topic);
   return [
     PERSONAS[persona],
+    CORRECTION_POLICY,
+    ...(styleSuggestions ? [STYLE_SUGGESTIONS] : []),
     CEFR_INSTRUCTIONS[cefr],
     `Today's discussion topic: "${topic.title}". ${topic.guidance}`,
+    ...(anchor ? [anchor] : []),
     VOICE_APP_CONSTRAINTS,
   ].join('\n\n');
 }

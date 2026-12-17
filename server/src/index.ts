@@ -133,7 +133,12 @@ app.post('/api/settings/test-llm', async (req, res) => {
 // ── Sessions ─────────────────────────────────────────────────────────────
 
 app.post('/api/sessions', (req, res) => {
-  const body = (req.body ?? {}) as { topicId?: unknown; persona?: unknown; cefr?: unknown };
+  const body = (req.body ?? {}) as {
+    topicId?: unknown;
+    persona?: unknown;
+    cefr?: unknown;
+    styleSuggestions?: unknown;
+  };
   const topic = typeof body.topicId === 'string' ? getTopic(body.topicId) : undefined;
   if (!topic) {
     res.status(400).json({ error: `Unknown topicId: ${String(body.topicId)}` });
@@ -150,7 +155,8 @@ app.post('/api/sessions', (req, res) => {
     return;
   }
 
-  const session = createSession(topic, persona, cefr);
+  const styleSuggestions = body.styleSuggestions === true;
+  const session = createSession(topic, persona, cefr, styleSuggestions);
   // The opening line is conceptually always spoken — remember it in history
   // even if the client never plays the audio.
   appendMessages(session.id, [{ role: 'assistant', content: topic.openingLine }]);

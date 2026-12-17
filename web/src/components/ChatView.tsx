@@ -16,11 +16,19 @@ interface Props {
   topic: Topic;
   persona: PersonaId;
   cefr: CefrLevel;
+  styleSuggestions: boolean;
   onExit: () => void;
   onOpenSettings: () => void;
 }
 
-export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props) {
+export function ChatView({
+  topic,
+  persona,
+  cefr,
+  styleSuggestions,
+  onExit,
+  onOpenSettings,
+}: Props) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
@@ -57,7 +65,7 @@ export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props
 
     void (async () => {
       try {
-        const created = await createSession(topic.id, persona, cefr);
+        const created = await createSession(topic.id, persona, cefr, styleSuggestions);
         if (cancelled) return;
         setSessionId(created.sessionId);
         setMessages([{ role: 'assistant', text: created.openingLine, streaming: true }]);
@@ -101,7 +109,7 @@ export function ChatView({ topic, persona, cefr, onExit, onOpenSettings }: Props
       ac.abort();
       player.cancel();
     };
-  }, [topic.id, persona, cefr]);
+  }, [topic.id, persona, cefr, styleSuggestions]);
 
   // Keep the newest message in view.
   useEffect(() => {
