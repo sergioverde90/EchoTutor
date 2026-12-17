@@ -17,8 +17,8 @@ interface Props {
 
 /** Session creation screen: persona preset + CEFR level + feedback style. */
 export function SessionSetup({ topic, onStart, onBack }: Props) {
-  const [persona, setPersona] = useState<PersonaId>('companion');
-  const [cefr, setCefr] = useState<CefrLevel>('B1');
+  const [persona, setPersona] = useState<PersonaId>('strict');
+  const [cefr, setCefr] = useState<CefrLevel>('B2');
   const [suggestions, setSuggestions] = useState(false);
 
   return (
