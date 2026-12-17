@@ -48,10 +48,10 @@ const kokoro = new KokoroWorker(config);
  * Throws AppError when TTS is unavailable — callers fall back to text-only.
  */
 async function synthesizeSpeech(text: string, signal?: AbortSignal): Promise<Buffer> {
-  if (config.ttsEngine === 'kokoro') {
-    return kokoro.synthesize(text, signal);
-  }
   const settings = resolveSettings(config);
+  if (config.ttsEngine === 'kokoro') {
+    return kokoro.synthesize(text, signal, settings.ttsVoice);
+  }
   return synthesizeToWav(text, {
     piperBin: config.piperBin,
     voicePath: voicePathFor(config, settings.ttsVoice),

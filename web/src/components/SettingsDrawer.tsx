@@ -154,7 +154,7 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
         <section>
           <h3>Voice</h3>
           <label>
-            TTS voice
+            TTS voice ({settings.ttsEngine === 'kokoro' ? 'Kokoro' : 'Piper'})
             <select value={voice} onChange={(e) => setVoice(e.target.value)}>
               {settings.voices.length === 0 && (
                 <option value={settings.ttsVoice}>{settings.ttsVoice} (not downloaded)</option>
@@ -166,6 +166,11 @@ export function SettingsDrawer({ open, settings, onClose, onSaved }: Props) {
               ))}
             </select>
           </label>
+          {settings.ttsEngine === 'kokoro' && (
+            <p className="hint">
+              English Kokoro voices: a/b = American/British accent, f/m = female/male.
+            </p>
+          )}
         </section>
 
         <button

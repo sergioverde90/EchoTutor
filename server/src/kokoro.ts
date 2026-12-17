@@ -18,6 +18,22 @@ import { AppError } from './errors.ts';
 const READY_TIMEOUT_MS = 120_000; // first call pays venv + 325 MB model load
 const SYNTH_TIMEOUT_MS = 60_000;
 
+/**
+ * English Kokoro voice presets (of 54 in voices-v1.0.bin — the rest are
+ * zh/ja/fr/es/it/hi/pt and irrelevant for an English-practice app).
+ * Naming: first letter = accent (a = American, b = British), second =
+ * gender (f = female, m = male). Static per voices.bin version; refresh
+ * from the file (`np.load('voices-v1.0.bin').files`) if the bank changes.
+ */
+export const KOKORO_VOICES: string[] = [
+  'af_alloy', 'af_aoede', 'af_bella', 'af_heart', 'af_jessica', 'af_kore',
+  'af_nicole', 'af_nova', 'af_river', 'af_sarah', 'af_sky',
+  'am_adam', 'am_echo', 'am_eric', 'am_fenrir', 'am_liam', 'am_michael',
+  'am_onyx', 'am_puck', 'am_santa',
+  'bf_alice', 'bf_emma', 'bf_isabella', 'bf_lily',
+  'bm_daniel', 'bm_fable', 'bm_george', 'bm_lewis',
+];
+
 export interface KokoroPaths {
   python: string;
   workerScript: string;
@@ -164,10 +180,12 @@ export class KokoroWorker {
     this.pending.clear();
   }
 
-  /** Synthesize one sentence to 16-bit PCM WAV bytes. Respawns if needed. */
+  /** Synthesize one sentence to 16-bit PCM WAV bytes. Respawns if needed.
+   *  `voice` overrides the configured default (e.g. a drawer selection). */
   async synthesize(
     text: string,
     signal?: AbortSignal,
+    voice?: string,
   ): Promise<Buffer> {
     if (!this.ready) this.ready = this.start();
     await this.ready;
@@ -205,7 +223,7 @@ export class KokoroWorker {
         JSON.stringify({
           id,
           text,
-          voice: this.config.kokoroVoice,
+          voice: voice && voice.trim() ? voice.trim() : this.config.kokoroVoice,
           speed: this.config.kokoroSpeed,
         }) + '\n',
       );

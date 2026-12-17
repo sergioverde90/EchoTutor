@@ -19,7 +19,9 @@ export interface AppSettings {
   llmFlavor: string;
   llmApiKey: string;
   ttsVoice: string;
-  /** Voices available on disk. */
+  /** Active TTS engine — decides what `voices` contains. */
+  ttsEngine: 'piper' | 'kokoro';
+  /** Selectable voices for the active engine. */
   voices: string[];
 }
 

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join } from 'node:path';
 import type { Config, LlmFlavor } from './config.ts';
 import { AppError } from './errors.ts';
+import { KOKORO_VOICES } from './kokoro.ts';
 
 /** Runtime-editable settings (server/data/settings.json). Win over .env. */
 export interface RuntimeSettings {
@@ -18,7 +19,10 @@ export interface EffectiveSettings {
   llmFlavor: LlmFlavor;
   llmApiKey: string;
   ttsVoice: string;
-  /** Voices available on disk (models/tts/*.onnx). */
+  /** Active TTS engine ('piper' | 'kokoro') — decides what `voices` means. */
+  ttsEngine: 'piper' | 'kokoro';
+  /** Selectable voices for the active engine: Kokoro presets, or
+   *  voices shipped on disk (models/tts/*.onnx) for Piper. */
   voices: string[];
 }
 
@@ -100,12 +104,33 @@ export function listTtsVoices(config: Config): string[] {
 
 export function resolveSettings(config: Config): EffectiveSettings {
   const rt = loadRuntimeSettings(config);
+  if (config.ttsEngine === 'kokoro') {
+    // A stored selection only applies if it is a real Kokoro preset —
+    // otherwise (e.g. left over from Piper) fall back to .env.
+    const stored = rt.ttsVoice;
+    const ttsVoice =
+      stored && KOKORO_VOICES.includes(stored)
+        ? stored
+        : KOKORO_VOICES.includes(config.kokoroVoice)
+          ? config.kokoroVoice
+          : 'af_heart';
+    return {
+      llmBaseUrl: (rt.llmBaseUrl ?? config.llmBaseUrl).replace(/\/+$/, ''),
+      llmModel: rt.llmModel ?? config.llmModel,
+      llmFlavor: rt.llmFlavor ?? config.llmFlavor,
+      llmApiKey: rt.llmApiKey ?? config.llmApiKey,
+      ttsVoice,
+      ttsEngine: 'kokoro',
+      voices: KOKORO_VOICES,
+    };
+  }
   return {
     llmBaseUrl: (rt.llmBaseUrl ?? config.llmBaseUrl).replace(/\/+$/, ''),
     llmModel: rt.llmModel ?? config.llmModel,
     llmFlavor: rt.llmFlavor ?? config.llmFlavor,
     llmApiKey: rt.llmApiKey ?? config.llmApiKey,
     ttsVoice: rt.ttsVoice ?? config.ttsVoice,
+    ttsEngine: 'piper',
     voices: listTtsVoices(config),
   };
 }
