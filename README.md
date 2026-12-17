@@ -5,7 +5,8 @@ then have a voice conversation with an AI tutor.
 
 ```
 push-to-talk mic → speech-to-text (whisper.cpp) → LLM answer (local,
-OpenAI-compatible, thinking disabled) → text-to-speech (Piper) → spoken answer
+OpenAI-compatible, thinking disabled) → text-to-speech (Kokoro or Piper)
+→ spoken answer
 ```
 
 Everything runs on your machine. No cloud services. The assistant opens each
@@ -18,8 +19,13 @@ visible, and a collapsible vocabulary panel shows useful words for the topic.
 - **whisper.cpp** with a built `whisper-server` binary
   (default: `/Users/sergio/projects/ai/whisper.cpp/build/bin/whisper-server`,
   override with `WHISPER_SERVER_BIN` in `.env`)
-- **Piper TTS** (`piper` CLI; default path
-  `/Users/sergio/Library/Python/3.9/bin/piper`, override with `TTS_PIPER_BIN`)
+- **TTS — one of two local engines** (select with `TTS_ENGINE` in `.env`):
+  - **Kokoro** (recommended, much more natural speech): provision once with
+    `scripts/setup-kokoro.sh` (~350 MB into `models/kokoro/`), then set
+    `TTS_ENGINE=kokoro` and pick a voice with `TTS_KOKORO_VOICE`
+    (default `af_heart`; ~54 voices, e.g. `am_michael`, `af_bella`)
+  - **Piper** (lightweight fallback): `piper` CLI; default path
+    `/Users/sergio/Library/Python/3.9/bin/piper`, override with `TTS_PIPER_BIN`
 - An **OpenAI-compatible LLM server** you run yourself (e.g. llama.cpp with
   Qwen4). The app only *calls* it — it never starts or manages it.
 
@@ -35,6 +41,7 @@ Then open **http://localhost:3000** and pick a topic.
 | Command | What it does |
 |---|---|
 | `npm run setup` | Idempotent: downloads `ggml-small.en.bin` + `en_US-lessac-medium` voice into `models/`, installs server/web deps, creates `.env` |
+| `scripts/setup-kokoro.sh` | Optional: provisions Kokoro TTS (Python venv + ~350 MB model) for much more natural speech |
 | `npm run dev` | Dev stack with hot reload (whisper-server + backend + Vite) |
 | `npm run start` | Production-style: builds the web app, serves it on :3000 |
 | `npm run stop` | Stops everything `dev`/`start` launched |
@@ -127,7 +134,7 @@ it always appears regardless of the level filter.
 | "Cannot reach the LLM at …" | Start your LLM server, or fix the URL in the settings drawer |
 | HTTP 500 "Conflicting thinking settings" | Restart llama-server with `--reasoning off` |
 | "I didn't catch that" | Very short/quiet recordings are rejected before STT — speak a bit longer |
-| TTS warning, text-only answers | Check `TTS_PIPER_BIN` / run `npm run setup` (voice missing) |
+| TTS warning, text-only answers | `TTS_ENGINE=kokoro`: run `scripts/setup-kokoro.sh`. Piper: check `TTS_PIPER_BIN` / run `npm run setup` (voice missing) |
 | Mic slow to start / speech late with Bluetooth headphones | The app pre-warms mic + audio at session start; a brief quality dip when talking is normal macOS Bluetooth profile switching (A2DP↔HFP), not an app bug |
 | Port already in use | `npm run stop` |
 

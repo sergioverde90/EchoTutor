@@ -32,6 +32,7 @@ import {
   whisperStatus,
 } from './stt.ts';
 import { sanitizeForSpeech, SentenceSplitter, synthesizeToWav } from './tts.ts';
+import { KokoroWorker, kokoroAvailable } from './kokoro.ts';
 import {
   exportSessionAudio,
   pruneOldSessionAudio,
@@ -40,6 +41,24 @@ import {
 } from './archive.ts';
 
 const config = loadConfig();
+const kokoro = new KokoroWorker(config);
+
+/**
+ * Synthesize one sentence to WAV bytes with the configured engine.
+ * Throws AppError when TTS is unavailable — callers fall back to text-only.
+ */
+async function synthesizeSpeech(text: string, signal?: AbortSignal): Promise<Buffer> {
+  if (config.ttsEngine === 'kokoro') {
+    return kokoro.synthesize(text, signal);
+  }
+  const settings = resolveSettings(config);
+  return synthesizeToWav(text, {
+    piperBin: config.piperBin,
+    voicePath: voicePathFor(config, settings.ttsVoice),
+    signal,
+  });
+}
+
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '1mb' }));
@@ -82,7 +101,9 @@ app.get('/api/health', async (_req, res) => {
     testLlmConnection(settings.llmBaseUrl, settings.llmApiKey),
   ]);
   const tts =
-    existsSync(config.piperBin) && existsSync(voicePathFor(config, settings.ttsVoice));
+    config.ttsEngine === 'kokoro'
+      ? kokoroAvailable(config)
+      : existsSync(config.piperBin) && existsSync(voicePathFor(config, settings.ttsVoice));
   const value: HealthSnapshot = { whisper: whisper.up, llm: llm.ok, tts };
   healthCache = { at: Date.now(), value };
   res.json(value);
@@ -186,18 +207,13 @@ app.get('/api/sessions/:id/opening', (req, res) => {
     try {
       const line = session.topic.openingLine;
       sseSend(res, 'token', { text: line });
-      const settings = resolveSettings(config);
       try {
-        const wav = await synthesizeToWav(sanitizeForSpeech(line), {
-          piperBin: config.piperBin,
-          voicePath: voicePathFor(config, settings.ttsVoice),
-          signal: abort.signal,
-        });
+        const wav = await synthesizeSpeech(sanitizeForSpeech(line), abort.signal);
         if (!abort.signal.aborted) {
           sseSend(res, 'audio', { seq: 0, wavBase64: wav.toString('base64') });
         }
       } catch (e) {
-        // Piper failure → text-only fallback with a visible warning.
+        // TTS failure → text-only fallback with a visible warning.
         if (!abort.signal.aborted) {
           sseSend(res, 'done', { fullText: line, warning: errMessage(e) });
           return;
@@ -419,10 +435,17 @@ async function runTurn(
 
   // 4) LLM + pipelined TTS
   let ttsWarning: string | null = null;
-  const voicePath = voicePathFor(config, settings.ttsVoice);
-  if (!existsSync(config.piperBin) || !existsSync(voicePath)) {
-    ttsWarning =
-      'Text-to-speech is unavailable (piper or voice missing) — showing text only.';
+  if (config.ttsEngine === 'kokoro') {
+    if (!kokoroAvailable(config)) {
+      ttsWarning =
+        'Text-to-speech is unavailable (Kokoro not provisioned — run scripts/setup-kokoro.sh, or set TTS_ENGINE=piper) — showing text only.';
+    }
+  } else {
+    const voicePath = voicePathFor(config, resolveSettings(config).ttsVoice);
+    if (!existsSync(config.piperBin) || !existsSync(voicePath)) {
+      ttsWarning =
+        'Text-to-speech is unavailable (piper or voice missing) — showing text only.';
+    }
   }
 
   const splitter = new SentenceSplitter();
@@ -436,11 +459,7 @@ async function runTurn(
     // Start synthesis immediately (pipelined with ongoing generation)…
     const synth: Promise<Buffer | null> = ttsWarning
       ? Promise.resolve(null)
-      : synthesizeToWav(clean, {
-          piperBin: config.piperBin,
-          voicePath,
-          signal,
-        }).catch((e) => {
+      : synthesizeSpeech(clean, signal).catch((e) => {
           if (!signal.aborted && ttsWarning === null) {
             ttsWarning = `Speech synthesis failed: ${errMessage(e)} — showing text only.`;
           }
@@ -617,13 +636,18 @@ const server = app.listen(config.apiPort, config.bindHost, () => {
   console.log(`[english-chat] API listening on http://${config.bindHost}:${config.apiPort}`);
   console.log(`[english-chat] LLM: ${s.llmBaseUrl} (model: ${s.llmModel}, flavor: ${s.llmFlavor})`);
   console.log(`[english-chat] whisper: ${config.whisperUrl} (${config.whisperModelPath})`);
-  console.log(`[english-chat] tts: ${config.ttsVoice} via ${config.piperBin}`);
+  console.log(
+    config.ttsEngine === 'kokoro'
+      ? `[english-chat] tts: kokoro (${config.kokoroVoice}, speed ${config.kokoroSpeed}) via ${config.kokoroDir}`
+      : `[english-chat] tts: ${config.ttsVoice} via ${config.piperBin}`,
+  );
   void pruneOldSessionAudio(config).then((n) => {
     if (n > 0) console.log(`[english-chat] pruned ${n} session-audio folder(s) older than ${config.audioRetentionDays} days`);
   });
 });
 
 function shutdown(): void {
+  kokoro.kill();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 1_500).unref();
 }

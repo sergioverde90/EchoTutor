@@ -34,6 +34,14 @@ export interface Config {
   /** Absolute path to the directory holding <voice>.onnx files. */
   ttsVoiceDir: string;
   ttsVoice: string;
+  /** TTS engine: 'piper' (per-sentence subprocess) or 'kokoro' (persistent worker). */
+  ttsEngine: 'piper' | 'kokoro';
+  /** Kokoro install dir: .venv/ + kokoro-v1.0.onnx + voices-v1.0.bin. */
+  kokoroDir: string;
+  /** Kokoro voice preset name (e.g. af_heart). Only used when engine=kokoro. */
+  kokoroVoice: string;
+  /** Kokoro speech-rate multiplier (1.0 = native pace). */
+  kokoroSpeed: number;
   webPort: number;
   apiPort: number;
   bindHost: string;
@@ -95,6 +103,10 @@ export function loadConfig(): Config {
     ),
     ttsVoiceDir: abs(envStr('TTS_VOICE_DIR', 'models/tts')),
     ttsVoice: envStr('TTS_VOICE', 'en_US-lessac-medium'),
+    ttsEngine: envStr('TTS_ENGINE', 'piper').toLowerCase() === 'kokoro' ? 'kokoro' : 'piper',
+    kokoroDir: abs(envStr('TTS_KOKORO_DIR', 'models/kokoro')),
+    kokoroVoice: envStr('TTS_KOKORO_VOICE', 'af_heart'),
+    kokoroSpeed: envNum('TTS_KOKORO_SPEED', 1.0),
     webPort: envNum('WEB_PORT', 3000),
     apiPort: envNum('API_PORT', 3001),
     bindHost: envStr('BIND_HOST', '127.0.0.1'),
