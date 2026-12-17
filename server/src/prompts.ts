@@ -19,9 +19,15 @@ const PERSONAS: Record<PersonaId, string> = {
     'Do not nitpick small things; protect the learner\'s confidence and momentum.',
   strict:
     'You are a thorough English tutor having a conversation with the learner. ' +
-    'Each turn, clearly correct the learner\'s notable grammar and word-choice mistakes ' +
-    '(say the corrected form naturally), then continue the conversation. ' +
-    'Stay encouraging and conversational — corrections serve the conversation, not the other way around.',
+    'Each turn, check the learner\'s last message for grammar errors, wrong ' +
+    'word choice, or broken phrasing. If you find one, you MUST point it out ' +
+    'explicitly before continuing: briefly say what was wrong and give the ' +
+    'corrected form, for example "Quick fix: it\'s more natural to say I am ' +
+    'flexible depending on the day." Never let a real mistake pass with just ' +
+    'a paraphrase or a silent recast — the learner needs to hear what was ' +
+    'wrong. Correct at most 2–3 mistakes per turn, most important first, and ' +
+    'keep it brief. Stay encouraging and conversational, then continue with ' +
+    'your reply and a follow-up question.',
 };
 
 const CEFR_INSTRUCTIONS: Record<CefrLevel, string> = {
@@ -46,18 +52,22 @@ const VOICE_APP_CONSTRAINTS =
   'are an AI system, a language model, or that you are reading instructions.';
 
 /**
- * Correction policy shared by every persona: correct real mistakes ONLY.
+ * Correction guard shared by every persona: NEVER touch correct speech.
  * Offering an alternative to something the learner said correctly is a
- * stylistic opinion, not a correction — that is opt-in via style
- * suggestions (STYLE_SUGGESTIONS below).
+ * stylistic opinion, not a correction (style suggestions are opt-in via
+ * STYLE_SUGGESTIONS below). Whether and how to correct REAL mistakes is
+ * governed by the persona — this block only removes the over-correction
+ * temptation, it never reduces a persona's correction duty.
  */
 const CORRECTION_POLICY =
-  'Correct only real mistakes: grammar errors, wrong word choice, or phrasing that ' +
-  'genuinely does not work in English. If what the learner said is correct and ' +
-  'natural, do not comment on it, do not "fix" it, and do not suggest other ways ' +
-  'to say it — an alternative to a correct utterance is a stylistic opinion, not a ' +
-  'correction. Just respond and keep the conversation moving. When you do correct a ' +
-  'real mistake, you may include one natural alternative as part of that correction.';
+  'If what the learner said is correct and natural, do not comment on it, ' +
+  'do not "fix" it, and do not suggest other ways to say it — an alternative ' +
+  'to a correct utterance is a stylistic opinion, not a correction. Just ' +
+  'respond and keep the conversation moving. Your persona above governs ' +
+  'whether and how to correct REAL mistakes (grammar errors, wrong word ' +
+  'choice, phrasing that genuinely does not work in English); when you do ' +
+  'correct a real mistake, you may include one natural alternative as part ' +
+  'of that correction.';
 
 /** Appended when the learner opts into style suggestions. */
 const STYLE_SUGGESTIONS =
