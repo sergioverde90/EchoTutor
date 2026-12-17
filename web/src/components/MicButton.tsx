@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Recorder } from '../audio/recorder';
 
 interface Props {
@@ -11,55 +11,45 @@ interface Props {
 
 type MicState = 'idle' | 'recording' | 'error';
 
+/** Spacebar holds shorter than this count as accidental taps: the recording
+ *  is cancelled instead of sent (the backend energy gate would reject the
+ *  clip anyway). */
+const MIN_HOLD_MS = 250;
+
 export function MicButton({ onAudio, onBeforeRecord, disabled }: Props) {
   const recorderRef = useRef<Recorder | null>(null);
   const [state, setState] = useState<MicState>('idle');
   const [error, setError] = useState<string | null>(null);
+  /** When the current recording actually started (after getUserMedia). */
+  const startedAtRef = useRef(0);
+  /** True while the current recording was initiated by the spacebar. */
+  const spaceHoldRef = useRef(false);
+  /** Monotonic token: a start captures it and bails if it changes while
+   *  awaiting getUserMedia (superseded by a newer start, or released). */
+  const startTokenRef = useRef(0);
 
   // Cleanup on unmount.
   useEffect(() => () => recorderRef.current?.cancel(), []);
 
-  // Esc cancels the current recording.
-  useEffect(() => {
-    if (state !== 'recording') return;
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        recorderRef.current?.cancel();
-        recorderRef.current = null;
-        setState('idle');
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [state]);
-
-  async function handleClick(): Promise<void> {
-    if (disabled) return;
-
-    if (state === 'recording') {
-      const rec = recorderRef.current;
-      recorderRef.current = null;
-      setState('idle');
-      if (!rec) return;
-      try {
-        const wav = await rec.stop();
-        onAudio(wav);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
-        setState('error');
-      }
-      return;
-    }
-
-    // Start recording (barge-in first: cancel playback / in-flight turn).
+  const startRecording = useCallback(async (): Promise<void> => {
+    if (recorderRef.current) return;
+    const token = ++startTokenRef.current;
+    // Barge-in first: cancel playback / in-flight turn.
     onBeforeRecord?.();
     setError(null);
     const rec = new Recorder();
     try {
       await rec.start();
+      // Released (or superseded) while getUserMedia was still pending.
+      if (token !== startTokenRef.current) {
+        rec.cancel();
+        return;
+      }
       recorderRef.current = rec;
+      startedAtRef.current = Date.now();
       setState('recording');
     } catch (e) {
+      if (token !== startTokenRef.current) return;
       const name = e instanceof DOMException ? e.name : '';
       if (name === 'NotAllowedError' || name === 'SecurityError') {
         setError(
@@ -74,7 +64,98 @@ export function MicButton({ onAudio, onBeforeRecord, disabled }: Props) {
       }
       setState('error');
     }
+  }, [onBeforeRecord]);
+
+  const stopRecording = useCallback(async (): Promise<void> => {
+    const rec = recorderRef.current;
+    recorderRef.current = null;
+    const accidentalTap =
+      spaceHoldRef.current && Date.now() - startedAtRef.current < MIN_HOLD_MS;
+    spaceHoldRef.current = false;
+    setState('idle');
+    if (!rec) return;
+    if (accidentalTap) {
+      rec.cancel();
+      return;
+    }
+    try {
+      const wav = await rec.stop();
+      onAudio(wav);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setState('error');
+    }
+  }, [onAudio]);
+
+  async function handleClick(): Promise<void> {
+    if (disabled) return;
+    if (state === 'recording') {
+      await stopRecording();
+      return;
+    }
+    await startRecording();
   }
+
+  // Esc cancels the current recording.
+  useEffect(() => {
+    if (state !== 'recording') return;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') {
+        recorderRef.current?.cancel();
+        recorderRef.current = null;
+        spaceHoldRef.current = false;
+        setState('idle');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [state]);
+
+  // Spacebar hold-to-talk: press to record, release to send.
+  useEffect(() => {
+    if (disabled) return;
+    const isTyping = (t: EventTarget | null): boolean => {
+      const el = t as HTMLElement | null;
+      return (
+        !!el &&
+        (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)
+      );
+    };
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.code !== 'Space' || e.repeat || isTyping(e.target)) return;
+      // Own the key: no page scroll, no phantom click on a focused button.
+      e.preventDefault();
+      if (recorderRef.current) return; // already recording (e.g. click-started)
+      spaceHoldRef.current = true;
+      void startRecording();
+    };
+    const onKeyUp = (e: KeyboardEvent): void => {
+      if (e.code !== 'Space' || isTyping(e.target)) return;
+      e.preventDefault();
+      if (recorderRef.current) {
+        void stopRecording();
+        return;
+      }
+      // Released while the start was still pending: cancel it.
+      if (spaceHoldRef.current) {
+        spaceHoldRef.current = false;
+        startTokenRef.current++;
+      }
+    };
+    // Alt-tab & friends can swallow the keyup — treat losing focus as a
+    // release so the mic can't stay on in the background.
+    const onBlur = (): void => {
+      if (recorderRef.current) void stopRecording();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+  }, [disabled, startRecording, stopRecording]);
 
   return (
     <div className="mic-area">
@@ -84,18 +165,22 @@ export function MicButton({ onAudio, onBeforeRecord, disabled }: Props) {
         onClick={() => void handleClick()}
         disabled={disabled}
         aria-label={state === 'recording' ? 'Stop recording' : 'Start recording'}
-        title={state === 'recording' ? 'Stop recording (Esc cancels)' : 'Click to talk'}
+        title={
+          state === 'recording'
+            ? 'Stop recording (Esc cancels)'
+            : 'Click to talk, or hold Spacebar'
+        }
       >
         {state === 'recording' ? <span className="mic-stop-square" /> : '🎙️'}
       </button>
       <div className={`mic-label${state === 'error' ? ' error' : ''}`}>
         {state === 'recording'
-          ? 'Listening… click to stop · Esc to cancel'
+          ? 'Listening… release Space or click to stop · Esc to cancel'
           : state === 'error'
             ? error
             : disabled
               ? ''
-              : 'Click to talk'}
+              : 'Click to talk · hold Space'}
       </div>
     </div>
   );

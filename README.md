@@ -75,7 +75,8 @@ server was started with a server-side reasoning default; restart it with
 1. **Pick a topic** (or Free talk) — filter by CEFR level if you like.
 2. **Choose your tutor**: Companion (no corrections), Gentle (1–2 corrections
    per turn), or Strict (thorough corrections), plus your CEFR level (A2–C1).
-3. **Talk**: click the mic to record, click again to stop (`Esc` cancels).
+3. **Talk**: click the mic to record and click again to stop — or **hold
+   Spacebar** to record and release to send (`Esc` cancels).
    Your transcript appears in the chat; the answer streams as text and is
    spoken sentence-by-sentence as it generates.
 4. **Barge in**: just click the mic while the tutor is speaking — playback and
